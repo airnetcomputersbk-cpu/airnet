@@ -3,7 +3,7 @@ import { useModal } from "./context/ModalContext";
 import logoImage from "@assets/LOGO_1787581255968.png";
 import storefrontImage from "@assets/WhatsApp_Image_2026-08-27_at_10.54.13_AM_1787836315161.jpeg";
 import {
-  AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, Bell, Calendar, Camera, Check, CheckCircle2, CircleHelp, Clock3, Copy, ExternalLink, Eye, FileCheck2, FileText, Home, IdCard,
+  AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, Bell, Calendar, Camera, Check, CheckCircle2, CircleHelp, Clock3, Copy, Eye, FileCheck2, FileText, Home, IdCard,
   Landmark, Mail, MapPin, Menu, MessageCircle, MessageSquare, Navigation, Phone, Plus, Printer, Receipt, Search, Send, Share2, ShieldCheck, Star, Trash2, UsersRound,
   WalletCards, X, type LucideIcon
 } from "lucide-react";
@@ -1851,18 +1851,6 @@ function CustomerTrackerModal({
           </div>
 
           <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-            {task.applyUrl && (
-              <a
-                href={task.applyUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#032e60] hover:bg-[#022349] text-white text-xs font-bold rounded-lg shadow-2xs hover:shadow transition-all shrink-0"
-                title={`Open official portal for ${task.serviceName}`}
-              >
-                <span>Apply Portal</span>
-                <ExternalLink size={13} />
-              </a>
-            )}
             <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${
               task.status === "Completed" ? "bg-emerald-100 text-emerald-800 border border-emerald-200" :
               task.status === "On Hold" ? "bg-amber-100 text-amber-800 border border-amber-200" :
