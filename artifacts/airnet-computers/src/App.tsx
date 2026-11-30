@@ -1136,7 +1136,6 @@ function ApplicationModal({
   const [isCustom, setIsCustom] = useState(false);
   const [customService, setCustomService] = useState("");
   const [aadhaarValue, setAadhaarValue] = useState("");
-  const [showOptionalFields, setShowOptionalFields] = useState(false);
 
   const handleAadhaarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value.replace(/\D/g, "").slice(0, 12);
@@ -1346,53 +1345,31 @@ function ApplicationModal({
           </label>
         </div>
 
-        {/* Additional Details Entry (Optional) for Frontend Users: Aadhaar & Email Only */}
-        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
-          <button
-            type="button"
-            onClick={() => setShowOptionalFields(!showOptionalFields)}
-            className="flex items-center justify-between w-full text-left font-bold text-xs text-[#032e60] hover:text-[#177d70] transition-colors cursor-pointer"
-          >
-            <span className="flex items-center gap-1.5">
-              <span>🪪 Additional Details</span>
-              <span className="text-[10px] font-semibold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-full">
-                Optional
-              </span>
-            </span>
-            <span className="text-xs font-semibold text-blue-600">
-              {showOptionalFields ? "Hide details ▲" : "+ Add details (Aadhaar / Email) ▼"}
-            </span>
-          </button>
-
-          {showOptionalFields && (
-            <div className="space-y-3 pt-2.5 border-t border-slate-200/80 animate-in fade-in duration-150">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block text-xs font-bold text-[#31495b]">
-                  Aadhaar Number <span className="font-normal text-[#8b9491]">(Optional)</span>
-                  <input
-                    name="aadhaarNumber"
-                    data-testid="input-application-aadhaar"
-                    type="text"
-                    placeholder="12-digit Aadhaar number"
-                    value={aadhaarValue}
-                    onChange={handleAadhaarChange}
-                    maxLength={14}
-                    className="mt-1 h-10 w-full rounded-xl border border-[#d6cbb9] bg-[#fffdf8] px-3.5 text-xs font-mono text-[#032e60] outline-none placeholder:font-sans placeholder:text-[#929b99] focus:border-[#177d70]"
-                  />
-                </label>
-                <label className="block text-xs font-bold text-[#31495b]">
-                  Email ID <span className="font-normal text-[#8b9491]">(Optional)</span>
-                  <input
-                    name="emailId"
-                    data-testid="input-application-email"
-                    type="email"
-                    placeholder="e.g. customer@gmail.com"
-                    className="mt-1 h-10 w-full rounded-xl border border-[#d6cbb9] bg-[#fffdf8] px-3.5 text-xs font-medium text-[#032e60] outline-none placeholder:text-[#929b99] focus:border-[#177d70]"
-                  />
-                </label>
-              </div>
-            </div>
-          )}
+        {/* Customer Optional Details: Aadhaar Number & Email ID */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block text-xs font-bold text-[#31495b]">
+            Aadhaar Number <span className="font-normal text-[#8b9491]">(Optional)</span>
+            <input
+              name="aadhaarNumber"
+              data-testid="input-application-aadhaar"
+              type="text"
+              placeholder="12-digit Aadhaar number"
+              value={aadhaarValue}
+              onChange={handleAadhaarChange}
+              maxLength={14}
+              className="mt-1.5 h-11 w-full rounded-xl border border-[#d6cbb9] bg-[#fffdf8] px-3.5 text-sm font-mono text-[#032e60] outline-none placeholder:font-sans placeholder:text-[#929b99] focus:border-[#177d70]"
+            />
+          </label>
+          <label className="block text-xs font-bold text-[#31495b]">
+            Email ID <span className="font-normal text-[#8b9491]">(Optional)</span>
+            <input
+              name="emailId"
+              data-testid="input-application-email"
+              type="email"
+              placeholder="e.g. customer@gmail.com"
+              className="mt-1.5 h-11 w-full rounded-xl border border-[#d6cbb9] bg-[#fffdf8] px-3.5 text-sm font-medium text-[#032e60] outline-none placeholder:text-[#929b99] focus:border-[#177d70]"
+            />
+          </label>
         </div>
 
         <label className="block text-xs font-bold text-[#31495b]">
