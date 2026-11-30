@@ -1135,8 +1135,19 @@ function ApplicationModal({
 
   const [isCustom, setIsCustom] = useState(false);
   const [customService, setCustomService] = useState("");
+  const [aadhaarValue, setAadhaarValue] = useState("");
   const [showOptionalFields, setShowOptionalFields] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+
+  const handleAadhaarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value.replace(/\D/g, "").slice(0, 12);
+    const formatted = raw.length <= 4 
+      ? raw 
+      : raw.length <= 8 
+      ? `${raw.slice(0, 4)} ${raw.slice(4)}` 
+      : `${raw.slice(0, 4)} ${raw.slice(4, 8)} ${raw.slice(8)}`;
+    setAadhaarValue(formatted);
+  };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -1336,7 +1347,34 @@ function ApplicationModal({
           </label>
         </div>
 
-        {/* Optional Credentials & Details Section */}
+        {/* Customer Optional Details: Aadhaar Number & Email ID */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block text-xs font-bold text-[#31495b]">
+            Aadhaar Number <span className="font-normal text-[#8b9491]">(Optional)</span>
+            <input
+              name="aadhaarNumber"
+              data-testid="input-application-aadhaar"
+              type="text"
+              placeholder="12-digit Aadhaar number"
+              value={aadhaarValue}
+              onChange={handleAadhaarChange}
+              maxLength={14}
+              className="mt-1.5 h-11 w-full rounded-xl border border-[#d6cbb9] bg-[#fffdf8] px-3.5 text-sm font-mono text-[#032e60] outline-none placeholder:font-sans placeholder:text-[#929b99] focus:border-[#177d70]"
+            />
+          </label>
+          <label className="block text-xs font-bold text-[#31495b]">
+            Email ID <span className="font-normal text-[#8b9491]">(Optional)</span>
+            <input
+              name="emailId"
+              data-testid="input-application-email"
+              type="email"
+              placeholder="e.g. customer@gmail.com"
+              className="mt-1.5 h-11 w-full rounded-xl border border-[#d6cbb9] bg-[#fffdf8] px-3.5 text-sm font-medium text-[#032e60] outline-none placeholder:text-[#929b99] focus:border-[#177d70]"
+            />
+          </label>
+        </div>
+
+        {/* Additional Portal Credentials & Acknowledgement Number (Optional) */}
         <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
           <button
             type="button"
@@ -1344,13 +1382,13 @@ function ApplicationModal({
             className="flex items-center justify-between w-full text-left font-bold text-xs text-[#032e60] hover:text-[#177d70] transition-colors cursor-pointer"
           >
             <span className="flex items-center gap-1.5">
-              <span>🔑 Additional Application Details</span>
+              <span>🔐 Portal Credentials & Ack Number</span>
               <span className="text-[10px] font-semibold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-full">
                 Optional
               </span>
             </span>
             <span className="text-xs font-semibold text-blue-600">
-              {showOptionalFields ? "Hide details ▲" : "+ Add details ▼"}
+              {showOptionalFields ? "Hide details ▲" : "+ Add portal login / ack no ▼"}
             </span>
           </button>
 
@@ -1358,32 +1396,10 @@ function ApplicationModal({
             <div className="space-y-3 pt-2 border-t border-slate-200/80 animate-in fade-in duration-150">
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block text-xs font-semibold text-[#31495b]">
-                  Aadhaar Number <span className="text-[10px] text-slate-400 font-normal">(Optional)</span>
-                  <input
-                    name="aadhaarNumber"
-                    type="text"
-                    placeholder="12-digit Aadhaar number"
-                    maxLength={14}
-                    className="mt-1 h-10 w-full rounded-xl border border-[#d6cbb9] bg-[#fffdf8] px-3 text-xs font-mono text-[#032e60] outline-none placeholder:text-[#929b99] focus:border-[#177d70]"
-                  />
-                </label>
-
-                <label className="block text-xs font-semibold text-[#31495b]">
-                  Email ID <span className="text-[10px] text-slate-400 font-normal">(Optional)</span>
-                  <input
-                    name="emailId"
-                    type="email"
-                    placeholder="e.g. name@example.com"
-                    className="mt-1 h-10 w-full rounded-xl border border-[#d6cbb9] bg-[#fffdf8] px-3 text-xs text-[#032e60] outline-none placeholder:text-[#929b99] focus:border-[#177d70]"
-                  />
-                </label>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block text-xs font-semibold text-[#31495b]">
                   Portal Username <span className="text-[10px] text-slate-400 font-normal">(Optional)</span>
                   <input
                     name="username"
+                    data-testid="input-application-username"
                     type="text"
                     placeholder="User ID / Username"
                     className="mt-1 h-10 w-full rounded-xl border border-[#d6cbb9] bg-[#fffdf8] px-3 text-xs font-mono text-[#032e60] outline-none placeholder:text-[#929b99] focus:border-[#177d70]"
@@ -1395,6 +1411,7 @@ function ApplicationModal({
                   <div className="relative mt-1">
                     <input
                       name="password"
+                      data-testid="input-application-password"
                       type={showPassword ? "text" : "password"}
                       placeholder="Portal login password"
                       className="h-10 w-full rounded-xl border border-[#d6cbb9] bg-[#fffdf8] pl-3 pr-8 text-xs font-mono text-[#032e60] outline-none placeholder:text-[#929b99] focus:border-[#177d70]"
@@ -1415,6 +1432,7 @@ function ApplicationModal({
                 Application / Acknowledgement Number <span className="text-[10px] text-slate-400 font-normal">(Optional)</span>
                 <input
                   name="acknowledgementNumber"
+                  data-testid="input-application-ackno"
                   type="text"
                   placeholder="e.g. ACK-2026-XXXXX (if already generated)"
                   className="mt-1 h-10 w-full rounded-xl border border-[#d6cbb9] bg-[#fffdf8] px-3 text-xs font-mono text-[#032e60] outline-none placeholder:text-[#929b99] focus:border-[#177d70]"
