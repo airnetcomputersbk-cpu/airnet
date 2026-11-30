@@ -19,6 +19,7 @@ import {
   FileSpreadsheet,
   BarChart3,
   CalendarClock,
+  Database,
   DatabaseBackup,
   Landmark,
   Route as RouteIcon
@@ -32,6 +33,7 @@ const Services = lazy(() => import("./Services"));
 const GovernmentServices = lazy(() => import("./GovernmentServices"));
 const Enquiries = lazy(() => import("./Enquiries"));
 const Records = lazy(() => import("./Records"));
+const CustomerDataPage = lazy(() => import("./Data"));
 const Documents = lazy(() => import("./Documents"));
 const Reports = lazy(() => import("./Reports"));
 const DailyReports = lazy(() => import("./DailyReports"));
@@ -269,6 +271,23 @@ export default function AdminLayout() {
             <span>Record</span>
           </Link>
 
+          {/* 6b. Data (Centralised Customer Database) */}
+          <Link
+            href="/admin/data"
+            onClick={() => setMobileMenuOpen(false)}
+            className={`block px-3.5 py-2 rounded-xl transition-colors flex items-center justify-between ${
+              location === "/admin/data" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-gray-200"
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <Database className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span>Data</span>
+            </div>
+            <span className="text-[10px] bg-cyan-600/80 text-white font-bold px-1.5 py-0.5 rounded uppercase tracking-wide">
+              DB
+            </span>
+          </Link>
+
           {/* 7. Documents (Google Drive Integration) */}
           <Link
             href="/admin/documents"
@@ -439,6 +458,7 @@ export default function AdminLayout() {
                 <Route path="/admin/services-gov" component={GovernmentServices} />
                 <Route path="/admin/enquiries" component={Enquiries} />
                 <Route path="/admin/records" component={Records} />
+                <Route path="/admin/data" component={CustomerDataPage} />
                 <Route path="/admin/documents" component={Documents} />
                 <Route path="/admin/reports" component={Reports} />
                 <Route path="/admin/daily-reports" component={DailyReports} />

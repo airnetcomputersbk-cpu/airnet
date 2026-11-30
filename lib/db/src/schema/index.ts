@@ -316,4 +316,31 @@ export const selectGovernmentServiceSchema = createSelectSchema(governmentServic
 export type GovernmentService = typeof governmentServicesTable.$inferSelect;
 export type InsertGovernmentService = typeof governmentServicesTable.$inferInsert;
 
+export const customerDataTable = pgTable("customer_data", {
+  id: serial("id").primaryKey(),
+  customerId: text("customer_id").notNull(),
+  customerName: text("customer_name").notNull(),
+  serviceName: text("service_name").notNull(),
+  mobileNumber: text("mobile_number").notNull(),
+  aadhaarNumber: text("aadhaar_number"),
+  emailId: text("email_id"),
+  username: text("username"),
+  encryptedPassword: text("encrypted_password"),
+  acknowledgementNumber: text("acknowledgement_number"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => [
+  index("idx_cust_data_customer_id").on(table.customerId),
+  index("idx_cust_data_mobile").on(table.mobileNumber),
+  index("idx_cust_data_service").on(table.serviceName),
+  index("idx_cust_data_created_at_desc").on(table.createdAt),
+]);
+
+export const insertCustomerDataSchema = createInsertSchema(customerDataTable).omit({ id: true, createdAt: true, updatedAt: true });
+export const selectCustomerDataSchema = createSelectSchema(customerDataTable);
+export type CustomerData = typeof customerDataTable.$inferSelect;
+export type InsertCustomerData = typeof customerDataTable.$inferInsert;
+
+
 

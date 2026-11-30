@@ -14,6 +14,7 @@ export const ADMIN_NAVIGATION_TABS: AdminTab[] = [
   { key: "tracker", label: "Application Tracker", path: "/admin/tracker" },
   { key: "enquiries", label: "My Enquiry List", path: "/admin/enquiries" },
   { key: "records", label: "Customer Records", path: "/admin/records" },
+  { key: "data", label: "Data", path: "/admin/data" },
   { key: "services", label: "Manage Services", path: "/admin/services" },
   { key: "government-services", label: "Govt Services", path: "/admin/government-services" },
   { key: "documents", label: "Documents", path: "/admin/documents" },
@@ -81,6 +82,12 @@ export type PathwayCustomer = {
   source?: "tracker" | "enquiry" | "record";
   documents?: PathwayDocument[];
   documentsCount?: number;
+  aadhaarNumber?: string | null;
+  emailId?: string | null;
+  username?: string | null;
+  password?: string | null;
+  maskedPassword?: string | null;
+  acknowledgementNumber?: string | null;
 };
 
 export type PathwaySettings = {

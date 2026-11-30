@@ -14,6 +14,7 @@ import { getCache, setCache, invalidateCache } from "../lib/cache";
 import { broadcastEvent } from "../lib/events";
 import { resolveGovernmentServiceUrl } from "../lib/government-services-resolver";
 import { checkAndRunScheduledReport } from "../lib/daily-report-scheduler";
+import { findExistingCustomer, saveOrUpdateCustomerData } from "../lib/customer-data-service";
 
 const router: IRouter = Router();
 
@@ -73,19 +74,43 @@ router.post("/enquiries", async (req, res) => {
       }
     }
 
-    const randomDigits = Math.floor(10000 + Math.random() * 90000);
-    const customerId = `AN-${randomDigits}`;
+    const cleanCustName = (customerName || "").toString().trim();
+    const cleanPhone = (mobileNumber || "").toString().trim();
+
+    // Check if customer already exists to reuse Customer ID and associate records
+    const existing = await findExistingCustomer({ mobileNumber: cleanPhone });
+    const customerId = existing?.customerId || `AN-${Math.floor(10000 + Math.random() * 90000)}`;
 
     const [newEnquiry] = await db.insert(enquiriesTable).values({
       customerId,
-      customerName: (customerName || "").toString().trim(),
-      mobileNumber: (mobileNumber || "").toString().trim(),
+      customerName: cleanCustName,
+      mobileNumber: cleanPhone,
       serviceId: finalServiceId,
       notes: finalNotes,
       applicationStatus: "New"
     }).returning();
 
-    invalidateCache("enquiries:*", "admin:enquiries");
+    // Automatically synchronize into centralized Customer Data Management database
+    try {
+      await saveOrUpdateCustomerData({
+        customerId,
+        customerName: cleanCustName,
+        serviceName: requestedServiceTitle || (newEnquiry.serviceId ?? "General Service"),
+        mobileNumber: cleanPhone,
+        aadhaarNumber: req.body.aadhaarNumber,
+        emailId: req.body.emailId,
+        username: req.body.username,
+        password: req.body.password,
+        acknowledgementNumber: req.body.acknowledgementNumber,
+        notes: finalNotes,
+      });
+      invalidateCache("admin:data*", "pathway:customers");
+      broadcastEvent("data", "create", { customerId });
+    } catch (dataSyncErr) {
+      console.error("[Enquiries] Customer data sync error:", dataSyncErr);
+    }
+
+    invalidateCache("enquiries:*", "admin:enquiries", "pathway:customers");
 
     const enquiryPayload = {
       ...newEnquiry,

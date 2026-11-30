@@ -466,22 +466,53 @@ pathwayEmbedRouter.get("/embed.js", (req, res) => {
                 <div class="field-row">
                   <span class="field-label">Customer ID</span>
                   <div class="field-val-wrap">
-                    <span class="field-value font-mono">\${activeCustomer.customerId || "-"}</span>
-                    <button class="copy-btn" data-copy="\${activeCustomer.customerId || ""}" data-name="Customer ID">Copy</button>
+                    <span class="field-value font-mono">\${activeCustomer.customerId || "Not Provided"}</span>
+                    \${activeCustomer.customerId ? \`<button class="copy-btn" data-copy="\${activeCustomer.customerId}" data-name="Customer ID">Copy</button>\` : ""}
                   </div>
                 </div>
                 <div class="field-row">
                   <span class="field-label">Service</span>
                   <div class="field-val-wrap">
-                    <span class="field-value" style="color: #2563eb;">\${activeCustomer.serviceName || "-"}</span>
-                    <button class="copy-btn" data-copy="\${activeCustomer.serviceName || ""}" data-name="Service">Copy</button>
+                    <span class="field-value" style="color: #2563eb;">\${activeCustomer.serviceName || "Not Provided"}</span>
+                    \${activeCustomer.serviceName ? \`<button class="copy-btn" data-copy="\${activeCustomer.serviceName}" data-name="Service">Copy</button>\` : ""}
                   </div>
                 </div>
                 <div class="field-row">
-                  <span class="field-label">App Number</span>
+                  <span class="field-label">Aadhaar No.</span>
                   <div class="field-val-wrap">
-                    <span class="field-value font-mono">\${activeCustomer.applicationNumber || "None"}</span>
-                    \${activeCustomer.applicationNumber ? \`<button class="copy-btn" data-copy="\${activeCustomer.applicationNumber}" data-name="App Number">Copy</button>\` : ""}
+                    <span class="field-value font-mono">\${activeCustomer.aadhaarNumber || "Not Provided"}</span>
+                    \${activeCustomer.aadhaarNumber ? \`<button class="copy-btn" data-copy="\${activeCustomer.aadhaarNumber}" data-name="Aadhaar Number">Copy</button>\` : ""}
+                  </div>
+                </div>
+                <div class="field-row">
+                  <span class="field-label">Email ID</span>
+                  <div class="field-val-wrap">
+                    <span class="field-value">\${activeCustomer.emailId || "Not Provided"}</span>
+                    \${activeCustomer.emailId ? \`<button class="copy-btn" data-copy="\${activeCustomer.emailId}" data-name="Email ID">Copy</button>\` : ""}
+                  </div>
+                </div>
+                <div class="field-row">
+                  <span class="field-label">Username</span>
+                  <div class="field-val-wrap">
+                    <span class="field-value font-mono">\${activeCustomer.username || "Not Provided"}</span>
+                    \${activeCustomer.username ? \`<button class="copy-btn" data-copy="\${activeCustomer.username}" data-name="Username">Copy</button>\` : ""}
+                  </div>
+                </div>
+                <div class="field-row">
+                  <span class="field-label">Password</span>
+                  <div class="field-val-wrap">
+                    <span class="field-value font-mono" id="embed-pwd-disp">\${activeCustomer.password ? "••••••••" : "Not Provided"}</span>
+                    \${activeCustomer.password ? \`
+                      <button class="copy-btn" id="btn-toggle-embed-pwd" style="padding: 2px 6px;">👁</button>
+                      <button class="copy-btn" data-copy="\${activeCustomer.password}" data-name="Password">Copy</button>
+                    \` : ""}
+                  </div>
+                </div>
+                <div class="field-row">
+                  <span class="field-label">Ack Number</span>
+                  <div class="field-val-wrap">
+                    <span class="field-value font-mono">\${activeCustomer.acknowledgementNumber || activeCustomer.applicationNumber || "Not Provided"}</span>
+                    \${(activeCustomer.acknowledgementNumber || activeCustomer.applicationNumber) ? \`<button class="copy-btn" data-copy="\${activeCustomer.acknowledgementNumber || activeCustomer.applicationNumber}" data-name="Ack Number">Copy</button>\` : ""}
                   </div>
                 </div>
                 <div class="field-row">
@@ -645,6 +676,18 @@ pathwayEmbedRouter.get("/embed.js", (req, res) => {
         copyText(val, name);
       };
     });
+
+    const btnTogglePwd = shadow.getElementById("btn-toggle-embed-pwd");
+    const pwdDisp = shadow.getElementById("embed-pwd-disp");
+    let isPwdRevealed = false;
+    if (btnTogglePwd && pwdDisp && activeCustomer && activeCustomer.password) {
+      btnTogglePwd.onclick = (e) => {
+        e.stopPropagation();
+        isPwdRevealed = !isPwdRevealed;
+        pwdDisp.textContent = isPwdRevealed ? activeCustomer.password : "••••••••";
+        btnTogglePwd.textContent = isPwdRevealed ? "🙈" : "👁";
+      };
+    }
 
     const btnCopyAll = shadow.getElementById("btn-copy-all");
     if (btnCopyAll && activeCustomer) {

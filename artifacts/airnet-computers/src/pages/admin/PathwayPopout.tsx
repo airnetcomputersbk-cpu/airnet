@@ -16,7 +16,10 @@ import {
   RefreshCw,
   FileText,
   Bookmark,
-  Sparkles
+  Sparkles,
+  Eye,
+  EyeOff,
+  KeyRound
 } from "lucide-react";
 import { usePathway, PathwayCustomer } from "../../context/PathwayContext";
 import { formatDateTimeDMY } from "../../lib/dateUtils";
@@ -33,6 +36,7 @@ export function PathwayPopoutView({ onRestore }: { onRestore?: () => void }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<"flow" | "details" | "notes" | "documents">("flow");
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [revealPassword, setRevealPassword] = useState(false);
 
   // Notes & Scratchpad State
   const [noteTab, setNoteTab] = useState<"customer" | "general">("customer");
@@ -316,28 +320,166 @@ export function PathwayPopoutView({ onRestore }: { onRestore?: () => void }) {
             {activeTab === "details" && (
               <div className="space-y-2">
                 <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-2 text-xs">
+                  {/* Header */}
+                  <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
+                    <span className="font-bold text-slate-800 uppercase tracking-wide flex items-center gap-1.5">
+                      <KeyRound size={13} className="text-blue-600" />
+                      <span>Forms & Details</span>
+                    </span>
+                    <span className="text-[10px] text-slate-400">9 fields</span>
+                  </div>
+
+                  {/* 1. Customer ID */}
                   <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
                     <span className="text-slate-500">Customer ID</span>
-                    <div className="flex items-center gap-1 font-mono font-semibold">
-                      <span>{activeCustomer.customerId || "-"}</span>
-                      <button onClick={() => handleCopy(activeCustomer.customerId || "", "ID")} className="text-slate-400 hover:text-slate-600">
-                        {copiedField === "ID" ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
-                      </button>
+                    <div className="flex items-center gap-1.5 font-mono font-semibold">
+                      <span className={activeCustomer.customerId ? "text-slate-900" : "text-slate-400 italic"}>
+                        {activeCustomer.customerId || "Not Provided"}
+                      </span>
+                      {activeCustomer.customerId && (
+                        <button onClick={() => handleCopy(activeCustomer.customerId || "", "ID")} className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer" title="Copy Customer ID">
+                          {copiedField === "ID" ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
+                        </button>
+                      )}
                     </div>
                   </div>
 
+                  {/* 2. Customer Name */}
                   <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
-                    <span className="text-slate-500">Application Number</span>
+                    <span className="text-slate-500">Customer Name</span>
+                    <div className="flex items-center gap-1.5 font-semibold">
+                      <span className={activeCustomer.customerName ? "text-slate-900" : "text-slate-400 italic"}>
+                        {activeCustomer.customerName || "Not Provided"}
+                      </span>
+                      {activeCustomer.customerName && (
+                        <button onClick={() => handleCopy(activeCustomer.customerName || "", "Name")} className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer" title="Copy Customer Name">
+                          {copiedField === "Name" ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* 3. Service Name */}
+                  <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
+                    <span className="text-slate-500">Service Name</span>
+                    <div className="flex items-center gap-1.5 font-semibold">
+                      <span className={activeCustomer.serviceName ? "text-blue-700" : "text-slate-400 italic"}>
+                        {activeCustomer.serviceName || "Not Provided"}
+                      </span>
+                      {activeCustomer.serviceName && (
+                        <button onClick={() => handleCopy(activeCustomer.serviceName || "", "Service")} className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer" title="Copy Service Name">
+                          {copiedField === "Service" ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* 4. Mobile Number */}
+                  <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
+                    <span className="text-slate-500">Mobile Number</span>
+                    <div className="flex items-center gap-1.5 font-mono font-semibold">
+                      <span className={activeCustomer.mobileNumber ? "text-slate-900" : "text-slate-400 italic"}>
+                        {activeCustomer.mobileNumber || "Not Provided"}
+                      </span>
+                      {activeCustomer.mobileNumber && (
+                        <button onClick={() => handleCopy(activeCustomer.mobileNumber || "", "Mobile")} className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer" title="Copy Mobile Number">
+                          {copiedField === "Mobile" ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* 5. Aadhaar Number */}
+                  <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
+                    <span className="text-slate-500">Aadhaar Number</span>
+                    <div className="flex items-center gap-1.5 font-mono">
+                      <span className={activeCustomer.aadhaarNumber ? "font-semibold text-slate-900" : "text-slate-400 italic"}>
+                        {activeCustomer.aadhaarNumber || "Not Provided"}
+                      </span>
+                      {activeCustomer.aadhaarNumber && (
+                        <button onClick={() => handleCopy(activeCustomer.aadhaarNumber || "", "Aadhaar")} className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer" title="Copy Aadhaar Number">
+                          {copiedField === "Aadhaar" ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* 6. Email ID */}
+                  <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
+                    <span className="text-slate-500">Email ID</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className={activeCustomer.emailId ? "font-medium text-slate-900" : "text-slate-400 italic"}>
+                        {activeCustomer.emailId || "Not Provided"}
+                      </span>
+                      {activeCustomer.emailId && (
+                        <button onClick={() => handleCopy(activeCustomer.emailId || "", "Email")} className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer" title="Copy Email ID">
+                          {copiedField === "Email" ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* 7. Username */}
+                  <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
+                    <span className="text-slate-500">Portal Username</span>
+                    <div className="flex items-center gap-1.5 font-mono">
+                      <span className={activeCustomer.username ? "font-semibold text-slate-900" : "text-slate-400 italic"}>
+                        {activeCustomer.username || "Not Provided"}
+                      </span>
+                      {activeCustomer.username && (
+                        <button onClick={() => handleCopy(activeCustomer.username || "", "Username")} className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer" title="Copy Username">
+                          {copiedField === "Username" ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* 8. Password */}
+                  <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
+                    <span className="text-slate-500">Portal Password</span>
+                    <div className="flex items-center gap-1 font-mono">
+                      <span className={activeCustomer.password ? "font-semibold text-slate-900" : "text-slate-400 italic"}>
+                        {activeCustomer.password ? (revealPassword ? activeCustomer.password : (activeCustomer.maskedPassword || "••••••••")) : "Not Provided"}
+                      </span>
+                      {activeCustomer.password && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setRevealPassword(!revealPassword)}
+                            className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
+                            title={revealPassword ? "Mask password" : "Show password"}
+                          >
+                            {revealPassword ? <EyeOff size={11} /> : <Eye size={11} />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleCopy(activeCustomer.password || "", "Password")}
+                            className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
+                            title="Copy Password"
+                          >
+                            {copiedField === "Password" ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* 9. Acknowledgement Number */}
+                  <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
+                    <span className="text-slate-500">Ack / App Number</span>
                     <div className="flex items-center gap-1 font-mono font-semibold">
-                      <span>{activeCustomer.applicationNumber || "None"}</span>
-                      {activeCustomer.applicationNumber && (
-                        <button onClick={() => handleCopy(activeCustomer.applicationNumber || "", "AppNo")} className="text-slate-400 hover:text-slate-600">
+                      <span className={(activeCustomer.acknowledgementNumber || activeCustomer.applicationNumber) ? "text-slate-900" : "text-slate-400 italic"}>
+                        {activeCustomer.acknowledgementNumber || activeCustomer.applicationNumber || "Not Provided"}
+                      </span>
+                      {(activeCustomer.acknowledgementNumber || activeCustomer.applicationNumber) && (
+                        <button onClick={() => handleCopy(activeCustomer.acknowledgementNumber || activeCustomer.applicationNumber || "", "AppNo")} className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer" title="Copy Acknowledgement Number">
                           {copiedField === "AppNo" ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
                         </button>
                       )}
                     </div>
                   </div>
 
+                  {/* Portal Link */}
                   <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
                     <span className="text-slate-500">Official Portal Link</span>
                     {activeCustomer.applyUrl ? (
@@ -360,13 +502,16 @@ export function PathwayPopoutView({ onRestore }: { onRestore?: () => void }) {
                     type="button"
                     onClick={() => {
                       const summary = [
-                        "CUSTOMER APPLICATION DATA",
-                        `Name: ${activeCustomer.customerName}`,
-                        `Phone: ${activeCustomer.mobileNumber}`,
-                        `Customer ID: ${activeCustomer.customerId}`,
-                        `Service: ${activeCustomer.serviceName}`,
-                        `Application No: ${activeCustomer.applicationNumber || "-"}`,
-                        `Status: ${activeCustomer.applicationStatus}`,
+                        "CUSTOMER DOSSIER (Airnet Computers)",
+                        `Customer ID: ${activeCustomer.customerId || "Not Provided"}`,
+                        `Customer Name: ${activeCustomer.customerName || "Not Provided"}`,
+                        `Service Name: ${activeCustomer.serviceName || "Not Provided"}`,
+                        `Mobile Number: ${activeCustomer.mobileNumber || "Not Provided"}`,
+                        `Aadhaar Number: ${activeCustomer.aadhaarNumber || "Not Provided"}`,
+                        `Email ID: ${activeCustomer.emailId || "Not Provided"}`,
+                        `Username: ${activeCustomer.username || "Not Provided"}`,
+                        `Password: ${activeCustomer.password || "Not Provided"}`,
+                        `Acknowledgement Number: ${activeCustomer.acknowledgementNumber || activeCustomer.applicationNumber || "Not Provided"}`,
                         activeCustomer.notes ? `Notes: ${activeCustomer.notes}` : "",
                       ].filter(Boolean).join("\n");
                       handleCopy(summary, "all");

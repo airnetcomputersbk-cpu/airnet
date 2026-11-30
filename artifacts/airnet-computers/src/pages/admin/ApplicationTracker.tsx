@@ -164,6 +164,10 @@ export default function ApplicationTracker() {
     serviceName: "",
     applyUrl: "",
     applicationNumber: "",
+    aadhaarNumber: "",
+    emailId: "",
+    username: "",
+    password: "",
     priority: "Normal" as "Low" | "Normal" | "Urgent",
     targetDate: getTodayDateString(),
     assignedStaff: "",
@@ -174,6 +178,7 @@ export default function ApplicationTracker() {
     notes: "",
     initialStatus: "In Progress" as "In Progress" | "Pending",
   });
+  const [showTaskPassword, setShowTaskPassword] = useState(false);
 
   const fetchTasks = async (silent = false) => {
     if (!silent && tasks.length === 0) {
@@ -269,6 +274,10 @@ export default function ApplicationTracker() {
       serviceName: defaultServiceName,
       applyUrl: matchedGov ? matchedGov.url : "",
       applicationNumber: "",
+      aadhaarNumber: "",
+      emailId: "",
+      username: "",
+      password: "",
       priority: "Normal",
       targetDate: getTodayDateString(),
       assignedStaff: "Airnet Desk",
@@ -280,16 +289,41 @@ export default function ApplicationTracker() {
       initialStatus: "In Progress"
     });
     setSelectedTemplate("Standard Service (5 Steps)");
+    setShowTaskPassword(false);
     setShowAddModal(true);
   };
 
-  const handleSelectExistingCustomer = (c: { customerId: string; customerName: string; mobileNumber: string }) => {
+  const handleSelectExistingCustomer = async (c: { customerId: string; customerName: string; mobileNumber: string }) => {
     setFormData(prev => ({
       ...prev,
       customerId: c.customerId,
       customerName: c.customerName,
       mobileNumber: c.mobileNumber
     }));
+
+    try {
+      const res = await fetch(`/api/admin/data?search=${encodeURIComponent(c.customerId)}`);
+      if (res.ok) {
+        const json = await res.json();
+        const found = json.records?.find((r: any) => r.customerId === c.customerId) || json.records?.[0];
+        if (found) {
+          const detRes = await fetch(`/api/admin/data/${found.id}`);
+          if (detRes.ok) {
+            const detail = await detRes.json();
+            setFormData(prev => ({
+              ...prev,
+              aadhaarNumber: prev.aadhaarNumber || detail.aadhaarNumber || "",
+              emailId: prev.emailId || detail.emailId || "",
+              username: prev.username || detail.username || "",
+              password: prev.password || detail.password || "",
+              applicationNumber: prev.applicationNumber || detail.acknowledgementNumber || "",
+            }));
+          }
+        }
+      }
+    } catch (e) {
+      console.warn("Could not autofill customer data:", e);
+    }
   };
 
   const handleCreateTask = async (e: React.FormEvent) => {
@@ -330,6 +364,11 @@ export default function ApplicationTracker() {
           serviceName: formData.serviceName,
           applyUrl: effectiveApplyUrl,
           applicationNumber: formData.applicationNumber,
+          aadhaarNumber: formData.aadhaarNumber || undefined,
+          emailId: formData.emailId || undefined,
+          username: formData.username || undefined,
+          password: formData.password || undefined,
+          acknowledgementNumber: formData.applicationNumber || undefined,
           priority: formData.priority,
           targetDate: formData.targetDate,
           assignedStaff: formData.assignedStaff,
@@ -1545,6 +1584,85 @@ Thank you for choosing Airnet Computers!`;
                     onChange={(e) => setFormData({ ...formData, targetDate: e.target.value })}
                     className="w-full p-2.5 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
                   />
+                </div>
+              </div>
+
+              {/* Optional Customer Identification & Credentials */}
+              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                    <span>🔑 Customer Credentials & Data</span>
+                    <span className="text-[10px] font-normal text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded">
+                      Optional
+                    </span>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-semibold text-gray-600 block mb-1">
+                      Aadhaar Number (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 12-digit Aadhaar"
+                      maxLength={14}
+                      value={formData.aadhaarNumber}
+                      onChange={(e) => setFormData({ ...formData, aadhaarNumber: e.target.value })}
+                      className="w-full p-2.5 text-sm font-mono border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-semibold text-gray-600 block mb-1">
+                      Email ID (Optional)
+                    </label>
+                    <input
+                      type="email"
+                      placeholder="e.g. customer@example.com"
+                      value={formData.emailId}
+                      onChange={(e) => setFormData({ ...formData, emailId: e.target.value })}
+                      className="w-full p-2.5 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-semibold text-gray-600 block mb-1">
+                      Portal Username (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Portal User ID / Reg No"
+                      value={formData.username}
+                      onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                      className="w-full p-2.5 text-sm font-mono border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-semibold text-gray-600 block mb-1">
+                      Portal Password (Optional)
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showTaskPassword ? "text" : "password"}
+                        placeholder="e.g. Portal password"
+                        value={formData.password}
+                        onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                        className="w-full p-2.5 pr-8 text-sm font-mono border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowTaskPassword(!showTaskPassword)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs cursor-pointer"
+                        title={showTaskPassword ? "Hide password" : "Show password"}
+                      >
+                        {showTaskPassword ? "🙈" : "👁"}
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
 

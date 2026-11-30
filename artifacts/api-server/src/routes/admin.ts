@@ -2,6 +2,7 @@ import { Router, type Request } from "express";
 import { authMiddleware } from "../middlewares/auth";
 import { 
   db, 
+  pool,
   servicesTable, 
   enquiriesTable, 
   applicationTasksTable, 
@@ -21,6 +22,16 @@ import fs from "fs";
 import path from "path";
 import { runOcrOnImage, extractNotificationDetails, normalizeDateToDMY } from "../lib/extractor";
 import { resolveGovernmentServiceUrl } from "../lib/government-services-resolver";
+import { decrypt } from "../lib/encryption";
+import {
+  saveOrUpdateCustomerData,
+  listCustomerData,
+  getCustomerDataById,
+  getCustomerDataForCustomer,
+  updateCustomerData,
+  deleteCustomerData,
+  revealCustomerPassword,
+} from "../lib/customer-data-service";
 
 export const adminRouter = Router();
 
@@ -175,7 +186,7 @@ adminRouter.get("/google-drive/callback", async (req, res) => {
 
 // Public Pathway APIs (Accessible for floating companion window, bookmarklet, and browser extension without 401 auth blocks)
 export async function getPathwayCustomersList() {
-  const [tasks, enquiries, records, documents] = await Promise.all([
+  const [tasks, enquiries, records, documents, custDataResult] = await Promise.all([
     db.select().from(applicationTasksTable).orderBy(desc(applicationTasksTable.updatedAt)),
     db.select().from(enquiriesTable).orderBy(desc(enquiriesTable.updatedAt)),
     db.select().from(recordsTable).orderBy(desc(recordsTable.createdAt)),
@@ -188,6 +199,7 @@ export async function getPathwayCustomersList() {
       category: customerDocumentsTable.category,
       uploadedAt: customerDocumentsTable.uploadedAt,
     }).from(customerDocumentsTable).orderBy(desc(customerDocumentsTable.uploadedAt)),
+    pool.query(`SELECT * FROM customer_data ORDER BY updated_at DESC`).then(r => r.rows).catch(() => []),
   ]);
 
   const docsByCustomer = new Map<string, any[]>();
@@ -198,6 +210,14 @@ export async function getPathwayCustomersList() {
     docsByCustomer.set(doc.customerId, list);
   }
 
+  const custDataByCustomer = new Map<string, any>();
+  for (const c of custDataResult) {
+    if (!c.customer_id) continue;
+    if (!custDataByCustomer.has(c.customer_id)) {
+      custDataByCustomer.set(c.customer_id, c);
+    }
+  }
+
   const pathwayItems: any[] = [];
   const seenCustomerServiceKeys = new Set<string>();
 
@@ -205,6 +225,13 @@ export async function getPathwayCustomersList() {
     const key = `${task.customerId}::${task.serviceName}`.toLowerCase();
     seenCustomerServiceKeys.add(key);
     const customerDocs = docsByCustomer.get(task.customerId) || [];
+    const cData = custDataByCustomer.get(task.customerId);
+    const encPwd = cData?.encrypted_password;
+    let plainPwd: string | null = null;
+    if (encPwd) {
+      try { plainPwd = decrypt(encPwd); } catch {}
+    }
+    const ackNo = task.applicationNumber || cData?.acknowledgement_number || null;
 
     pathwayItems.push({
       id: `task-${task.id}`,
@@ -217,7 +244,7 @@ export async function getPathwayCustomersList() {
       currentStep: task.currentStep || "Application Received",
       progressPercent: task.progressPercent ?? 20,
       steps: task.steps || [],
-      applicationNumber: task.applicationNumber || null,
+      applicationNumber: ackNo,
       applyUrl: task.applyUrl || null,
       priority: task.priority || "Normal",
       targetDate: task.targetDate || null,
@@ -232,6 +259,12 @@ export async function getPathwayCustomersList() {
       source: "tracker",
       documents: customerDocs,
       documentsCount: customerDocs.length,
+      aadhaarNumber: cData?.aadhaar_number || null,
+      emailId: cData?.email_id || null,
+      username: cData?.username || null,
+      password: plainPwd,
+      maskedPassword: encPwd ? "••••••••" : "",
+      acknowledgementNumber: ackNo,
     });
   }
 
@@ -240,6 +273,14 @@ export async function getPathwayCustomersList() {
     if (!seenCustomerServiceKeys.has(key)) {
       seenCustomerServiceKeys.add(key);
       const customerDocs = docsByCustomer.get(enq.customerId) || [];
+      const cData = custDataByCustomer.get(enq.customerId);
+      const encPwd = cData?.encrypted_password;
+      let plainPwd: string | null = null;
+      if (encPwd) {
+        try { plainPwd = decrypt(encPwd); } catch {}
+      }
+      const ackNo = cData?.acknowledgement_number || null;
+
       pathwayItems.push({
         id: `enq-${enq.id}`,
         enquiryId: enq.id,
@@ -255,7 +296,7 @@ export async function getPathwayCustomersList() {
           { id: "2", title: "Service Processing", status: "in-progress" },
           { id: "3", title: "Final Delivery", status: "pending" }
         ],
-        applicationNumber: null,
+        applicationNumber: ackNo,
         applyUrl: null,
         priority: "Normal",
         targetDate: null,
@@ -270,6 +311,59 @@ export async function getPathwayCustomersList() {
         source: "enquiry",
         documents: customerDocs,
         documentsCount: customerDocs.length,
+        aadhaarNumber: cData?.aadhaar_number || null,
+        emailId: cData?.email_id || null,
+        username: cData?.username || null,
+        password: plainPwd,
+        maskedPassword: encPwd ? "••••••••" : "",
+        acknowledgementNumber: ackNo,
+      });
+    }
+  }
+
+  for (const c of custDataResult) {
+    const key = `${c.customer_id}::${c.service_name}`.toLowerCase();
+    if (!seenCustomerServiceKeys.has(key)) {
+      seenCustomerServiceKeys.add(key);
+      const customerDocs = docsByCustomer.get(c.customer_id) || [];
+      const encPwd = c.encrypted_password;
+      let plainPwd: string | null = null;
+      if (encPwd) {
+        try { plainPwd = decrypt(encPwd); } catch {}
+      }
+      pathwayItems.push({
+        id: `cdata-${c.id}`,
+        customerId: c.customer_id,
+        customerName: c.customer_name,
+        mobileNumber: c.mobile_number,
+        serviceName: c.service_name || "Customer Record",
+        applicationStatus: "Active",
+        currentStep: "Customer Data Registered",
+        progressPercent: 100,
+        steps: [
+          { id: "1", title: "Customer Information Recorded", status: "completed" },
+        ],
+        applicationNumber: c.acknowledgement_number || null,
+        applyUrl: null,
+        priority: "Normal",
+        targetDate: null,
+        assignedStaff: "Airnet Desk",
+        paymentType: "Cash",
+        amountCharged: 0,
+        amountPaid: 0,
+        amountPending: 0,
+        notes: c.notes || null,
+        createdAt: c.created_at,
+        updatedAt: c.updated_at,
+        source: "data",
+        documents: customerDocs,
+        documentsCount: customerDocs.length,
+        aadhaarNumber: c.aadhaar_number || null,
+        emailId: c.email_id || null,
+        username: c.username || null,
+        password: plainPwd,
+        maskedPassword: encPwd ? "••••••••" : "",
+        acknowledgementNumber: c.acknowledgement_number || null,
       });
     }
   }
@@ -338,8 +432,11 @@ export async function getPathwayCustomerDetails(id: string) {
 
   const records = await db.select().from(recordsTable).where(eq(recordsTable.customerId, customerId)).orderBy(desc(recordsTable.createdAt));
   const enquiries = await db.select().from(enquiriesTable).where(eq(enquiriesTable.customerId, customerId)).orderBy(desc(enquiriesTable.createdAt));
+  const cDataList = await getCustomerDataForCustomer(customerId);
+  const cData = cDataList[0] || null;
 
   if (task) {
+    const ackNo = task.applicationNumber || cData?.acknowledgementNumber || null;
     return {
       id: `task-${task.id}`,
       taskId: task.id,
@@ -351,7 +448,7 @@ export async function getPathwayCustomerDetails(id: string) {
       currentStep: task.currentStep,
       progressPercent: task.progressPercent,
       steps: task.steps || [],
-      applicationNumber: task.applicationNumber,
+      applicationNumber: ackNo,
       applyUrl: task.applyUrl,
       priority: task.priority,
       targetDate: task.targetDate,
@@ -367,11 +464,18 @@ export async function getPathwayCustomerDetails(id: string) {
       documents,
       records,
       enquiries,
+      aadhaarNumber: cData?.aadhaarNumber || null,
+      emailId: cData?.emailId || null,
+      username: cData?.username || null,
+      password: cData?.password || null,
+      maskedPassword: cData?.hasPassword ? "••••••••" : "",
+      acknowledgementNumber: ackNo,
     };
   }
 
   const [enq] = await db.select().from(enquiriesTable).where(eq(enquiriesTable.customerId, customerId)).orderBy(desc(enquiriesTable.createdAt)).limit(1);
   if (enq) {
+    const ackNo = cData?.acknowledgementNumber || null;
     return {
       id: `enq-${enq.id}`,
       enquiryId: enq.id,
@@ -387,7 +491,7 @@ export async function getPathwayCustomerDetails(id: string) {
         { id: "2", title: "Processing Service", status: "in-progress" },
         { id: "3", title: "Delivery / Completion", status: "pending" }
       ],
-      applicationNumber: null,
+      applicationNumber: ackNo,
       applyUrl: null,
       priority: "Normal",
       targetDate: null,
@@ -403,11 +507,18 @@ export async function getPathwayCustomerDetails(id: string) {
       documents,
       records,
       enquiries,
+      aadhaarNumber: cData?.aadhaarNumber || null,
+      emailId: cData?.emailId || null,
+      username: cData?.username || null,
+      password: cData?.password || null,
+      maskedPassword: cData?.hasPassword ? "••••••••" : "",
+      acknowledgementNumber: ackNo,
     };
   }
 
   const [rec] = await db.select().from(recordsTable).where(eq(recordsTable.customerId, customerId)).orderBy(desc(recordsTable.createdAt)).limit(1);
   if (rec) {
+    const ackNo = cData?.acknowledgementNumber || null;
     return {
       id: `rec-${rec.id}`,
       customerId: rec.customerId,
@@ -421,7 +532,7 @@ export async function getPathwayCustomerDetails(id: string) {
         { id: "1", title: "Record Created", status: "completed" },
         { id: "2", title: "Transaction Processed", status: "completed" }
       ],
-      applicationNumber: null,
+      applicationNumber: ackNo,
       applyUrl: null,
       priority: "Normal",
       targetDate: null,
@@ -436,6 +547,51 @@ export async function getPathwayCustomerDetails(id: string) {
       documents,
       records,
       enquiries,
+      aadhaarNumber: cData?.aadhaarNumber || null,
+      emailId: cData?.emailId || null,
+      username: cData?.username || null,
+      password: cData?.password || null,
+      maskedPassword: cData?.hasPassword ? "••••••••" : "",
+      acknowledgementNumber: ackNo,
+    };
+  }
+
+  if (cData) {
+    const ackNo = cData.acknowledgementNumber || null;
+    return {
+      id: `cdata-${cData.id}`,
+      customerId: cData.customerId,
+      customerName: cData.customerName,
+      mobileNumber: cData.mobileNumber,
+      serviceName: cData.serviceName || "Customer Record",
+      applicationStatus: "Active",
+      currentStep: "Customer Data Registered",
+      progressPercent: 100,
+      steps: [
+        { id: "1", title: "Customer Information Recorded", status: "completed" },
+      ],
+      applicationNumber: ackNo,
+      applyUrl: null,
+      priority: "Normal",
+      targetDate: null,
+      assignedStaff: "Airnet Desk",
+      paymentType: "Cash",
+      amountCharged: 0,
+      amountPaid: 0,
+      amountPending: 0,
+      notes: cData.notes,
+      createdAt: cData.createdAt,
+      updatedAt: cData.updatedAt,
+      source: "data",
+      documents,
+      records,
+      enquiries,
+      aadhaarNumber: cData.aadhaarNumber || null,
+      emailId: cData.emailId || null,
+      username: cData.username || null,
+      password: cData.password || null,
+      maskedPassword: cData.hasPassword ? "••••••••" : "",
+      acknowledgementNumber: ackNo,
     };
   }
 
@@ -1304,6 +1460,26 @@ adminRouter.post("/tracker", async (req, res) => {
       amountPending: pending,
       notes: notes || "",
     }).returning();
+
+    // Centralized Customer Data synchronization
+    try {
+      await saveOrUpdateCustomerData({
+        customerId,
+        customerName,
+        serviceName,
+        mobileNumber,
+        aadhaarNumber: req.body.aadhaarNumber,
+        emailId: req.body.emailId,
+        username: req.body.username,
+        password: req.body.password,
+        acknowledgementNumber: applicationNumber || req.body.acknowledgementNumber,
+        notes: notes || req.body.notes,
+      });
+      invalidateCache("admin:data*");
+      broadcastEvent("data", "create", { customerId });
+    } catch (custDataErr) {
+      console.error("[Tracker] Failed to sync to customer_data:", custDataErr);
+    }
 
     invalidateCache("admin:tracker", "admin:enquiries", "pathway:customers", "documents:customers*");
     broadcastEvent("tracker", "create", newTask);
@@ -2980,6 +3156,134 @@ adminRouter.get("/documents/activity-logs", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch document activity logs" });
   }
 });
+
+// ============================================================================
+// 14. Centralized Customer Data Management Endpoints (/api/admin/data)
+// ============================================================================
+
+// List Customer Data with search, filter, and sort
+adminRouter.get("/data", async (req, res) => {
+  try {
+    const { search, service, sortBy, sortOrder } = req.query;
+    const result = await listCustomerData({
+      search: typeof search === "string" ? search : undefined,
+      service: typeof service === "string" ? service : undefined,
+      sortBy: (sortBy as any) || "createdAt",
+      sortOrder: (sortOrder as any) || "desc",
+    });
+    res.json(result);
+  } catch (err: any) {
+    console.error("[admin] Error listing customer data:", err);
+    res.status(500).json({ error: "Failed to list customer data" });
+  }
+});
+
+// Get Single Customer Data Record by ID (includes decrypted password for authorized admin viewing)
+adminRouter.get("/data/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid record ID" });
+    const record = await getCustomerDataById(id);
+    if (!record) return res.status(404).json({ error: "Customer data record not found" });
+    res.json(record);
+  } catch (err: any) {
+    console.error("[admin] Error getting customer data:", err);
+    res.status(500).json({ error: "Failed to fetch customer data record" });
+  }
+});
+
+// Create New Customer Data Record
+adminRouter.post("/data", async (req, res) => {
+  try {
+    const {
+      customerId,
+      customerName,
+      serviceName,
+      mobileNumber,
+      aadhaarNumber,
+      emailId,
+      username,
+      password,
+      acknowledgementNumber,
+      notes,
+    } = req.body;
+
+    if (!customerName || !serviceName || !mobileNumber) {
+      return res.status(400).json({ error: "Customer Name, Service Name, and Mobile Number are required" });
+    }
+
+    const saved = await saveOrUpdateCustomerData({
+      customerId,
+      customerName,
+      serviceName,
+      mobileNumber,
+      aadhaarNumber,
+      emailId,
+      username,
+      password,
+      acknowledgementNumber,
+      notes,
+    });
+
+    invalidateCache("admin:data*", "pathway:customers");
+    broadcastEvent("data", "create", saved);
+    res.status(201).json(saved);
+  } catch (err: any) {
+    console.error("[admin] Error creating customer data:", err);
+    res.status(500).json({ error: "Failed to create customer data record" });
+  }
+});
+
+// Update Existing Customer Data Record
+adminRouter.put("/data/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid record ID" });
+
+    const updated = await updateCustomerData(id, req.body);
+    if (!updated) return res.status(404).json({ error: "Customer data record not found" });
+
+    invalidateCache("admin:data*", "pathway:customers");
+    broadcastEvent("data", "update", updated);
+    res.json(updated);
+  } catch (err: any) {
+    console.error("[admin] Error updating customer data:", err);
+    res.status(500).json({ error: "Failed to update customer data record" });
+  }
+});
+
+// Delete Customer Data Record
+adminRouter.delete("/data/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid record ID" });
+
+    const success = await deleteCustomerData(id);
+    if (!success) return res.status(404).json({ error: "Customer data record not found" });
+
+    invalidateCache("admin:data*", "pathway:customers");
+    broadcastEvent("data", "delete", { id });
+    res.json({ success: true, message: "Customer data record deleted successfully" });
+  } catch (err: any) {
+    console.error("[admin] Error deleting customer data:", err);
+    res.status(500).json({ error: "Failed to delete customer data record" });
+  }
+});
+
+// Reveal Decrypted Password (Admin-only authenticated endpoint)
+adminRouter.post("/data/:id/reveal-password", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid record ID" });
+
+    const plainPassword = await revealCustomerPassword(id);
+    res.json({ success: true, password: plainPassword });
+  } catch (err: any) {
+    console.error("[admin] Error revealing password:", err);
+    res.status(500).json({ error: "Failed to reveal password" });
+  }
+});
+
 
 
 

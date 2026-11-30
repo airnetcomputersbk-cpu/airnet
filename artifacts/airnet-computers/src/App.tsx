@@ -1135,6 +1135,8 @@ function ApplicationModal({
 
   const [isCustom, setIsCustom] = useState(false);
   const [customService, setCustomService] = useState("");
+  const [showOptionalFields, setShowOptionalFields] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -1154,12 +1156,22 @@ function ApplicationModal({
 
     const customerName = ((formData.get("name") as string) || "").trim();
     const mobileNumber = ((formData.get("phone") as string) || "").trim();
+    const aadhaarNumber = ((formData.get("aadhaarNumber") as string) || "").trim();
+    const emailId = ((formData.get("emailId") as string) || "").trim();
+    const username = ((formData.get("username") as string) || "").trim();
+    const password = ((formData.get("password") as string) || "").trim();
+    const acknowledgementNumber = ((formData.get("acknowledgementNumber") as string) || "").trim();
 
     const data = {
       customerName,
       mobileNumber,
       serviceId: finalServiceName,
-      notes: combinedNotes
+      notes: combinedNotes,
+      aadhaarNumber: aadhaarNumber || undefined,
+      emailId: emailId || undefined,
+      username: username || undefined,
+      password: password || undefined,
+      acknowledgementNumber: acknowledgementNumber || undefined,
     };
     
     try {
@@ -1322,6 +1334,94 @@ function ApplicationModal({
               <option>I’ll call first</option>
             </select>
           </label>
+        </div>
+
+        {/* Optional Credentials & Details Section */}
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+          <button
+            type="button"
+            onClick={() => setShowOptionalFields(!showOptionalFields)}
+            className="flex items-center justify-between w-full text-left font-bold text-xs text-[#032e60] hover:text-[#177d70] transition-colors cursor-pointer"
+          >
+            <span className="flex items-center gap-1.5">
+              <span>🔑 Additional Application Details</span>
+              <span className="text-[10px] font-semibold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-full">
+                Optional
+              </span>
+            </span>
+            <span className="text-xs font-semibold text-blue-600">
+              {showOptionalFields ? "Hide details ▲" : "+ Add details ▼"}
+            </span>
+          </button>
+
+          {showOptionalFields && (
+            <div className="space-y-3 pt-2 border-t border-slate-200/80 animate-in fade-in duration-150">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block text-xs font-semibold text-[#31495b]">
+                  Aadhaar Number <span className="text-[10px] text-slate-400 font-normal">(Optional)</span>
+                  <input
+                    name="aadhaarNumber"
+                    type="text"
+                    placeholder="12-digit Aadhaar number"
+                    maxLength={14}
+                    className="mt-1 h-10 w-full rounded-xl border border-[#d6cbb9] bg-[#fffdf8] px-3 text-xs font-mono text-[#032e60] outline-none placeholder:text-[#929b99] focus:border-[#177d70]"
+                  />
+                </label>
+
+                <label className="block text-xs font-semibold text-[#31495b]">
+                  Email ID <span className="text-[10px] text-slate-400 font-normal">(Optional)</span>
+                  <input
+                    name="emailId"
+                    type="email"
+                    placeholder="e.g. name@example.com"
+                    className="mt-1 h-10 w-full rounded-xl border border-[#d6cbb9] bg-[#fffdf8] px-3 text-xs text-[#032e60] outline-none placeholder:text-[#929b99] focus:border-[#177d70]"
+                  />
+                </label>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block text-xs font-semibold text-[#31495b]">
+                  Portal Username <span className="text-[10px] text-slate-400 font-normal">(Optional)</span>
+                  <input
+                    name="username"
+                    type="text"
+                    placeholder="User ID / Username"
+                    className="mt-1 h-10 w-full rounded-xl border border-[#d6cbb9] bg-[#fffdf8] px-3 text-xs font-mono text-[#032e60] outline-none placeholder:text-[#929b99] focus:border-[#177d70]"
+                  />
+                </label>
+
+                <label className="block text-xs font-semibold text-[#31495b]">
+                  Portal Password <span className="text-[10px] text-slate-400 font-normal">(Optional)</span>
+                  <div className="relative mt-1">
+                    <input
+                      name="password"
+                      type={showPassword ? "text" : "password"}
+                      placeholder="Portal login password"
+                      className="h-10 w-full rounded-xl border border-[#d6cbb9] bg-[#fffdf8] pl-3 pr-8 text-xs font-mono text-[#032e60] outline-none placeholder:text-[#929b99] focus:border-[#177d70]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs cursor-pointer"
+                      title={showPassword ? "Hide password" : "Show password"}
+                    >
+                      {showPassword ? "🙈" : "👁"}
+                    </button>
+                  </div>
+                </label>
+              </div>
+
+              <label className="block text-xs font-semibold text-[#31495b]">
+                Application / Acknowledgement Number <span className="text-[10px] text-slate-400 font-normal">(Optional)</span>
+                <input
+                  name="acknowledgementNumber"
+                  type="text"
+                  placeholder="e.g. ACK-2026-XXXXX (if already generated)"
+                  className="mt-1 h-10 w-full rounded-xl border border-[#d6cbb9] bg-[#fffdf8] px-3 text-xs font-mono text-[#032e60] outline-none placeholder:text-[#929b99] focus:border-[#177d70]"
+                />
+              </label>
+            </div>
+          )}
         </div>
 
         <label className="block text-xs font-bold text-[#31495b]">

@@ -32,6 +32,10 @@ import {
   FileText,
   Lock,
   Unlock,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Mail,
   ArrowUpDown,
   ArrowLeftRight,
   Bookmark,
@@ -83,6 +87,7 @@ export default function PathwayWindow() {
   const [showTabSwitcherDropdown, setShowTabSwitcherDropdown] = useState(false);
   const [activeTab, setActiveTab] = useState<"flow" | "details" | "documents">("flow");
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [revealPassword, setRevealPassword] = useState(false);
   const [copiedBookmarklet, setCopiedBookmarklet] = useState(false);
   const [pipWindow, setPipWindow] = useState<Window | null>(null);
   const [pipContainer, setPipContainer] = useState<HTMLElement | null>(null);
@@ -1456,7 +1461,7 @@ export default function PathwayWindow() {
           }`}
         >
           <FileText className="w-3.5 h-3.5" />
-          <span>Application Details</span>
+          <span>Forms & Details</span>
         </button>
 
         <button
@@ -1588,10 +1593,227 @@ export default function PathwayWindow() {
               </div>
             )}
 
-            {/* TAB 2: APPLICATION DETAILS */}
+            {/* TAB 2: FORMS & DETAILS */}
             {activeTab === "details" && (
               <div className="space-y-3.5">
-                {/* Meta details grid */}
+                {/* 1. Forms & Details: Complete Customer Data Dossier */}
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs space-y-3">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span className="text-xs font-bold text-slate-800 uppercase tracking-wide flex items-center gap-1.5">
+                      <KeyRound className="w-3.5 h-3.5 text-blue-600" />
+                      <span>Forms & Details</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const summary = [
+                          "CUSTOMER DOSSIER (Airnet Pathway)",
+                          `Customer ID: ${activeCustomer.customerId || "Not Provided"}`,
+                          `Customer Name: ${activeCustomer.customerName || "Not Provided"}`,
+                          `Service Name: ${activeCustomer.serviceName || "Not Provided"}`,
+                          `Mobile Number: ${activeCustomer.mobileNumber || "Not Provided"}`,
+                          `Aadhaar Number: ${activeCustomer.aadhaarNumber || "Not Provided"}`,
+                          `Email ID: ${activeCustomer.emailId || "Not Provided"}`,
+                          `Username: ${activeCustomer.username || "Not Provided"}`,
+                          `Password: ${activeCustomer.password || "Not Provided"}`,
+                          `Acknowledgement Number: ${activeCustomer.acknowledgementNumber || activeCustomer.applicationNumber || "Not Provided"}`,
+                        ].join("\n");
+                        handleCopy(summary, "allDossier");
+                      }}
+                      className="text-[11px] font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer bg-blue-50 px-2 py-0.5 rounded transition-colors"
+                      title="Copy all customer details at once"
+                    >
+                      {copiedField === "allDossier" ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+                      <span>{copiedField === "allDossier" ? "Copied All!" : "Copy All"}</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    {/* 1. Customer ID */}
+                    <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100 flex items-center justify-between">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[10px] text-slate-400 font-bold uppercase block">Customer ID</span>
+                        <span className="font-mono font-bold text-slate-800 truncate block mt-0.5">
+                          {activeCustomer.customerId || "Not Provided"}
+                        </span>
+                      </div>
+                      {activeCustomer.customerId && (
+                        <button
+                          onClick={() => handleCopy(activeCustomer.customerId, "customerId")}
+                          className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
+                          title="Copy Customer ID"
+                        >
+                          {copiedField === "customerId" ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                        </button>
+                      )}
+                    </div>
+
+                    {/* 2. Customer Name */}
+                    <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100 flex items-center justify-between">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[10px] text-slate-400 font-bold uppercase block">Customer Name</span>
+                        <span className="font-semibold text-slate-800 truncate block mt-0.5">
+                          {activeCustomer.customerName || "Not Provided"}
+                        </span>
+                      </div>
+                      {activeCustomer.customerName && (
+                        <button
+                          onClick={() => handleCopy(activeCustomer.customerName, "customerName")}
+                          className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
+                          title="Copy Customer Name"
+                        >
+                          {copiedField === "customerName" ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                        </button>
+                      )}
+                    </div>
+
+                    {/* 3. Service Name */}
+                    <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100 flex items-center justify-between">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[10px] text-slate-400 font-bold uppercase block">Service Name</span>
+                        <span className="font-semibold text-blue-700 truncate block mt-0.5">
+                          {activeCustomer.serviceName || "Not Provided"}
+                        </span>
+                      </div>
+                      {activeCustomer.serviceName && (
+                        <button
+                          onClick={() => handleCopy(activeCustomer.serviceName, "serviceName")}
+                          className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
+                          title="Copy Service Name"
+                        >
+                          {copiedField === "serviceName" ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                        </button>
+                      )}
+                    </div>
+
+                    {/* 4. Mobile Number */}
+                    <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100 flex items-center justify-between">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[10px] text-slate-400 font-bold uppercase block">Mobile Number</span>
+                        <span className="font-mono font-semibold text-slate-800 truncate block mt-0.5">
+                          {activeCustomer.mobileNumber || "Not Provided"}
+                        </span>
+                      </div>
+                      {activeCustomer.mobileNumber && (
+                        <button
+                          onClick={() => handleCopy(activeCustomer.mobileNumber, "mobileNumber")}
+                          className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
+                          title="Copy Mobile Number"
+                        >
+                          {copiedField === "mobileNumber" ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                        </button>
+                      )}
+                    </div>
+
+                    {/* 5. Aadhaar Number */}
+                    <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100 flex items-center justify-between">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[10px] text-slate-400 font-bold uppercase block">Aadhaar Number</span>
+                        <span className={`font-mono text-xs truncate block mt-0.5 ${activeCustomer.aadhaarNumber ? "font-semibold text-slate-800" : "text-slate-400 italic"}`}>
+                          {activeCustomer.aadhaarNumber || "Not Provided"}
+                        </span>
+                      </div>
+                      {activeCustomer.aadhaarNumber && (
+                        <button
+                          onClick={() => handleCopy(activeCustomer.aadhaarNumber!, "aadhaarNumber")}
+                          className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
+                          title="Copy Aadhaar Number"
+                        >
+                          {copiedField === "aadhaarNumber" ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                        </button>
+                      )}
+                    </div>
+
+                    {/* 6. Email ID */}
+                    <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100 flex items-center justify-between">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[10px] text-slate-400 font-bold uppercase block">Email ID</span>
+                        <span className={`text-xs truncate block mt-0.5 ${activeCustomer.emailId ? "font-medium text-slate-800" : "text-slate-400 italic"}`}>
+                          {activeCustomer.emailId || "Not Provided"}
+                        </span>
+                      </div>
+                      {activeCustomer.emailId && (
+                        <button
+                          onClick={() => handleCopy(activeCustomer.emailId!, "emailId")}
+                          className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
+                          title="Copy Email ID"
+                        >
+                          {copiedField === "emailId" ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                        </button>
+                      )}
+                    </div>
+
+                    {/* 7. Username */}
+                    <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100 flex items-center justify-between">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[10px] text-slate-400 font-bold uppercase block">Portal Username</span>
+                        <span className={`font-mono text-xs truncate block mt-0.5 ${activeCustomer.username ? "font-semibold text-slate-800" : "text-slate-400 italic"}`}>
+                          {activeCustomer.username || "Not Provided"}
+                        </span>
+                      </div>
+                      {activeCustomer.username && (
+                        <button
+                          onClick={() => handleCopy(activeCustomer.username!, "username")}
+                          className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
+                          title="Copy Username"
+                        >
+                          {copiedField === "username" ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                        </button>
+                      )}
+                    </div>
+
+                    {/* 8. Password */}
+                    <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100 flex items-center justify-between">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[10px] text-slate-400 font-bold uppercase block">Portal Password</span>
+                        <span className={`font-mono text-xs truncate block mt-0.5 ${activeCustomer.password ? "font-semibold text-slate-900" : "text-slate-400 italic"}`}>
+                          {activeCustomer.password ? (revealPassword ? activeCustomer.password : (activeCustomer.maskedPassword || "••••••••")) : "Not Provided"}
+                        </span>
+                      </div>
+                      {activeCustomer.password && (
+                        <div className="flex items-center gap-1 ml-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setRevealPassword(!revealPassword)}
+                            className="p-1 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+                            title={revealPassword ? "Mask password" : "Show password"}
+                          >
+                            {revealPassword ? <EyeOff size={13} /> : <Eye size={13} />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleCopy(activeCustomer.password!, "password")}
+                            className="p-1 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+                            title="Copy Password"
+                          >
+                            {copiedField === "password" ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 9. Acknowledgement Number (Full width on sm) */}
+                    <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100 sm:col-span-2 flex items-center justify-between">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[10px] text-slate-400 font-bold uppercase block">Acknowledgement / Application Number</span>
+                        <span className={`font-mono text-xs truncate block mt-0.5 ${(activeCustomer.acknowledgementNumber || activeCustomer.applicationNumber) ? "font-bold text-slate-900" : "text-slate-400 italic"}`}>
+                          {activeCustomer.acknowledgementNumber || activeCustomer.applicationNumber || "Not Provided"}
+                        </span>
+                      </div>
+                      {(activeCustomer.acknowledgementNumber || activeCustomer.applicationNumber) && (
+                        <button
+                          onClick={() => handleCopy(activeCustomer.acknowledgementNumber || activeCustomer.applicationNumber!, "acknowledgementNumber")}
+                          className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
+                          title="Copy Acknowledgement Number"
+                        >
+                          {copiedField === "acknowledgementNumber" ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Additional Service Metadata */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {/* Application / Acknowledgement Number */}
                   <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
