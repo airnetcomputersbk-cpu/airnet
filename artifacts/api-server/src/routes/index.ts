@@ -6,7 +6,8 @@ import {
   enquiriesTable, 
   servicesTable, 
   applicationTasksTable, 
-  notificationsTable 
+  notificationsTable,
+  customerDataTable
 } from "@workspace/db";
 import { eq, and, desc, or, ilike, inArray, isNull, sql } from "drizzle-orm";
 import { getFrontendDisplayedMobileNumber, CONSTANT_ADMIN_EMAIL } from "../lib/admin-auth-service";
@@ -242,111 +243,264 @@ router.post("/enquiries/status", async (req, res) => {
 
 router.get("/tracker/lookup", async (req, res) => {
   try {
-    const query = String(req.query.q || req.query.query || "").trim();
+    const rawQuery = String(req.query.q || req.query.query || "").trim();
 
-    if (!query) {
+    if (!rawQuery) {
       res.status(400).json({ error: "Search query required" });
       return;
     }
 
-    let tasks = await db
-      .select({
-        id: applicationTasksTable.id,
-        customerId: applicationTasksTable.customerId,
-        customerName: applicationTasksTable.customerName,
-        mobileNumber: applicationTasksTable.mobileNumber,
-        serviceName: applicationTasksTable.serviceName,
-        applyUrl: applicationTasksTable.applyUrl,
-        applicationNumber: applicationTasksTable.applicationNumber,
-        currentStep: applicationTasksTable.currentStep,
-        status: applicationTasksTable.status,
-        progressPercent: applicationTasksTable.progressPercent,
-        steps: applicationTasksTable.steps,
-        targetDate: applicationTasksTable.targetDate,
-        paymentType: applicationTasksTable.paymentType,
-        amountPaid: applicationTasksTable.amountPaid,
-        amountPending: applicationTasksTable.amountPending,
-        createdAt: applicationTasksTable.createdAt,
-        updatedAt: applicationTasksTable.updatedAt,
-      })
+    const cleanDigits = rawQuery.replace(/\D/g, "");
+    const isMobileQuery = !/[a-zA-Z]/.test(rawQuery) && cleanDigits.length >= 10;
+    const isCustomerIdPattern = /^AN-?\d+$/i.test(rawQuery);
+    const isExplicitAppId = /^(APP|ACK|RD|AN-TASK)[-_]/i.test(rawQuery) || rawQuery.toUpperCase().startsWith("APP-");
+
+    // Standard task mapping helper for raw enquiry rows
+    const mapEnquiryToTask = async (e: any) => {
+      let sName = e.serviceId;
+      if (!sName && e.notes) {
+        const m = e.notes.match(/Requested Service:\s*([^\n\r]+)/);
+        if (m && m[1]) sName = m[1].trim();
+      }
+      if (!sName) sName = "Customer Service";
+
+      const resolvedApplyUrl = await resolveGovernmentServiceUrl(sName);
+      const isCompleted = e.applicationStatus === "Completed";
+      const progress = isCompleted ? 100 : (e.applicationStatus === "Accepted" ? 30 : 15);
+      const currentStep = isCompleted 
+        ? "Application Completed & Ready for Pickup" 
+        : (e.applicationStatus === "Accepted" ? "Application Accepted & In Progress" : "Application Received");
+
+      return {
+        id: e.id,
+        customerId: e.customerId || `AN-${e.id}`,
+        customerName: e.customerName,
+        mobileNumber: e.mobileNumber,
+        serviceName: sName,
+        applyUrl: resolvedApplyUrl,
+        applicationNumber: `APP-${e.customerId || e.id}`,
+        currentStep,
+        status: e.applicationStatus || "In Progress",
+        progressPercent: progress,
+        steps: [
+          { id: "step-1", title: "Application & Documents Received", status: "completed" },
+          { id: "step-2", title: "Verification & Portal Submission", status: progress >= 30 ? "in-progress" : "pending" },
+          { id: "step-3", title: "Government Verification", status: isCompleted ? "completed" : "pending" },
+          { id: "step-4", title: "Approval & Certificate Generation", status: isCompleted ? "completed" : "pending" },
+          { id: "step-5", title: "Ready for Delivery / Delivered", status: isCompleted ? "completed" : "pending" }
+        ],
+        targetDate: null,
+        paymentType: e.paymentMethod || "Cash",
+        amountPaid: e.amountPaid || 0,
+        amountPending: e.amountPending || 0,
+        notes: e.notes || null,
+        createdAt: e.createdAt,
+        updatedAt: e.updatedAt || e.createdAt,
+      };
+    };
+
+    // Helper: Finalize tasks with apply URLs and valid applicationNumbers & steps
+    const finalizeTasks = async (items: any[]) => {
+      return await Promise.all(
+        items.map(async (t) => {
+          const appNum = t.applicationNumber || `APP-${t.customerId || t.id}`;
+          const isCompleted = t.status === "Completed";
+          const steps = (t.steps && Array.isArray(t.steps) && t.steps.length > 0) ? t.steps : [
+            { id: "step-1", title: "Application & Documents Received", status: "completed" },
+            { id: "step-2", title: "Verification & Portal Submission", status: (t.progressPercent ?? 0) >= 30 ? "in-progress" : "pending" },
+            { id: "step-3", title: "Government Verification", status: isCompleted ? "completed" : "pending" },
+            { id: "step-4", title: "Approval & Certificate Generation", status: isCompleted ? "completed" : "pending" },
+            { id: "step-5", title: "Ready for Delivery / Delivered", status: isCompleted ? "completed" : "pending" }
+          ];
+
+          if (t.applyUrl) return { ...t, applicationNumber: appNum, steps };
+          const url = await resolveGovernmentServiceUrl(t.serviceName);
+          return { ...t, applyUrl: url, applicationNumber: appNum, steps };
+        })
+      );
+    };
+
+    // Helper: Deduplicate enquiries against tasks already present
+    const mergeUniqueEnquiries = async (baseTasks: any[], enqs: any[]) => {
+      for (const e of enqs) {
+        const isDuplicate = baseTasks.some((t) => {
+          if (t.customerId !== e.customerId) return false;
+          const tService = (t.serviceName || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+          const eService = (e.serviceId || e.notes || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+          return tService.includes(eService) || eService.includes(tService) || (!e.serviceId && baseTasks.length > 0);
+        });
+        if (!isDuplicate) {
+          const mapped = await mapEnquiryToTask(e);
+          baseTasks.push(mapped);
+        }
+      }
+      return baseTasks;
+    };
+
+    // -------------------------------------------------------------
+    // PRIORITY 1: Unique Application ID Search
+    // Strict Requirement: Exactly 1 individual application, never multiple.
+    // -------------------------------------------------------------
+    const exactTaskMatch = await db
+      .select()
       .from(applicationTasksTable)
       .where(
         or(
-          eq(applicationTasksTable.customerId, query),
-          eq(applicationTasksTable.applicationNumber, query),
-          ilike(applicationTasksTable.mobileNumber, `%${query}%`)
+          eq(applicationTasksTable.applicationNumber, rawQuery),
+          ilike(applicationTasksTable.applicationNumber, rawQuery)
         )
-      );
+      )
+      .limit(1);
 
-    // Fallback: If not found in tracker tasks, check enquiries table
-    if (tasks.length === 0) {
-      const enqs = await db
+    if (exactTaskMatch.length > 0) {
+      const finalized = await finalizeTasks(exactTaskMatch);
+      res.json(finalized);
+      return;
+    }
+
+    // Check if query matches acknowledgement number in customer_data
+    const ackMatch = await db
+      .select()
+      .from(customerDataTable)
+      .where(
+        or(
+          eq(customerDataTable.acknowledgementNumber, rawQuery),
+          ilike(customerDataTable.acknowledgementNumber, rawQuery)
+        )
+      )
+      .limit(1);
+
+    if (ackMatch.length > 0 && ackMatch[0].customerId) {
+      const taskForAck = await db
+        .select()
+        .from(applicationTasksTable)
+        .where(eq(applicationTasksTable.customerId, ackMatch[0].customerId))
+        .limit(1);
+
+      if (taskForAck.length > 0) {
+        const finalized = await finalizeTasks(taskForAck);
+        res.json(finalized);
+        return;
+      }
+    }
+
+    // If query was an explicit Application ID pattern (e.g. APP-*, ACK-*, RD*)
+    // and no record was found, return [] per strict rule (do not fall through)
+    if (isExplicitAppId) {
+      const rawAppIdSuffix = rawQuery.replace(/^APP-/i, "").trim();
+      const enqMatch = await db
         .select()
         .from(enquiriesTable)
         .where(
           or(
-            eq(enquiriesTable.customerId, query),
-            ilike(enquiriesTable.mobileNumber, `%${query}%`)
+            eq(enquiriesTable.customerId, rawAppIdSuffix),
+            eq(sql`CAST(${enquiriesTable.id} AS TEXT)`, rawAppIdSuffix)
+          )
+        )
+        .limit(1);
+
+      if (enqMatch.length > 0) {
+        const mapped = await mapEnquiryToTask(enqMatch[0]);
+        const finalized = await finalizeTasks([mapped]);
+        res.json(finalized);
+        return;
+      }
+
+      res.json([]);
+      return;
+    }
+
+    // -------------------------------------------------------------
+    // PRIORITY 2: Customer ID Search
+    // Strict Requirement: Retrieve all applications belonging to that customer.
+    // -------------------------------------------------------------
+    if (isCustomerIdPattern) {
+      let tasks = await db
+        .select()
+        .from(applicationTasksTable)
+        .where(ilike(applicationTasksTable.customerId, rawQuery));
+
+      const enqs = await db
+        .select()
+        .from(enquiriesTable)
+        .where(ilike(enquiriesTable.customerId, rawQuery));
+
+      tasks = await mergeUniqueEnquiries(tasks, enqs);
+      tasks.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      const finalized = await finalizeTasks(tasks);
+      res.json(finalized);
+      return;
+    }
+
+    // -------------------------------------------------------------
+    // PRIORITY 3: Registered Mobile Number Search
+    // Strict Requirement: Retrieve all applications associated with that mobile number,
+    // including applications under different Customer IDs.
+    // -------------------------------------------------------------
+    if (isMobileQuery) {
+      const phone10 = cleanDigits.slice(-10);
+      let tasks = await db
+        .select()
+        .from(applicationTasksTable)
+        .where(ilike(applicationTasksTable.mobileNumber, `%${phone10}%`));
+
+      const enqs = await db
+        .select()
+        .from(enquiriesTable)
+        .where(ilike(enquiriesTable.mobileNumber, `%${phone10}%`));
+
+      tasks = await mergeUniqueEnquiries(tasks, enqs);
+      tasks.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      const finalized = await finalizeTasks(tasks);
+      res.json(finalized);
+      return;
+    }
+
+    // -------------------------------------------------------------
+    // PRIORITY 4: Customer's Name Search
+    // Strict Requirement: Display all the requests and their status for a searched customer name.
+    // -------------------------------------------------------------
+    let nameTasks = await db
+      .select()
+      .from(applicationTasksTable)
+      .where(ilike(applicationTasksTable.customerName, `%${rawQuery}%`));
+
+    let nameEnqs = await db
+      .select()
+      .from(enquiriesTable)
+      .where(ilike(enquiriesTable.customerName, `%${rawQuery}%`));
+
+    let combined = await mergeUniqueEnquiries(nameTasks, nameEnqs);
+
+    // Fallback: If nothing found by name, also check general fields (service, customerId, mobile)
+    if (combined.length === 0) {
+      let fallbackTasks = await db
+        .select()
+        .from(applicationTasksTable)
+        .where(
+          or(
+            ilike(applicationTasksTable.customerId, `%${rawQuery}%`),
+            ilike(applicationTasksTable.serviceName, `%${rawQuery}%`),
+            ilike(applicationTasksTable.mobileNumber, `%${rawQuery}%`)
           )
         );
 
-      if (enqs.length > 0) {
-        tasks = await Promise.all(
-          enqs.map(async (e: any) => {
-            let sName = e.serviceId;
-            if (!sName && e.notes) {
-              const m = e.notes.match(/Requested Service:\s*([^\n\r]+)/);
-              if (m && m[1]) sName = m[1].trim();
-            }
-            if (!sName) sName = "Customer Service";
-
-            const resolvedApplyUrl = await resolveGovernmentServiceUrl(sName);
-            const isCompleted = e.applicationStatus === "Completed";
-            const progress = isCompleted ? 100 : (e.applicationStatus === "Accepted" ? 30 : 15);
-            const currentStep = isCompleted 
-              ? "Application Completed & Ready for Pickup" 
-              : (e.applicationStatus === "Accepted" ? "Application Accepted & In Progress" : "Application Received");
-
-            return {
-              id: e.id,
-              customerId: e.customerId || `AN-${e.id}`,
-              customerName: e.customerName,
-              mobileNumber: e.mobileNumber,
-              serviceName: sName,
-              applyUrl: resolvedApplyUrl,
-              applicationNumber: `APP-${e.customerId || e.id}`,
-              currentStep,
-              status: e.applicationStatus || "In Progress",
-              progressPercent: progress,
-              steps: [
-                { id: "step-1", title: "Application & Documents Received", status: "completed" },
-                { id: "step-2", title: "Verification & Portal Submission", status: progress >= 30 ? "in-progress" : "pending" },
-                { id: "step-3", title: "Government Verification", status: isCompleted ? "completed" : "pending" },
-                { id: "step-4", title: "Approval & Certificate Generation", status: isCompleted ? "completed" : "pending" },
-                { id: "step-5", title: "Ready for Delivery / Delivered", status: isCompleted ? "completed" : "pending" }
-              ],
-              targetDate: null,
-              paymentType: e.paymentMethod || "Cash",
-              amountPaid: e.amountPaid || 0,
-              amountPending: e.amountPending || 0,
-              createdAt: e.createdAt,
-              updatedAt: e.updatedAt || e.createdAt,
-            };
-          })
+      let fallbackEnqs = await db
+        .select()
+        .from(enquiriesTable)
+        .where(
+          or(
+            ilike(enquiriesTable.customerId, `%${rawQuery}%`),
+            ilike(enquiriesTable.mobileNumber, `%${rawQuery}%`)
+          )
         );
-      }
-    } else {
-      // Ensure all found tasks have an applyUrl resolved
-      tasks = await Promise.all(
-        tasks.map(async (t) => {
-          if (t.applyUrl) return t;
-          const url = await resolveGovernmentServiceUrl(t.serviceName);
-          return { ...t, applyUrl: url };
-        })
-      );
+
+      combined = await mergeUniqueEnquiries(fallbackTasks, fallbackEnqs);
     }
 
-    res.json(tasks);
+    combined.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    const finalized = await finalizeTasks(combined);
+    res.json(finalized);
   } catch (error) {
     console.error("Error in tracker lookup:", error);
     res.status(500).json({ error: "Failed to search tracker" });

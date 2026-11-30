@@ -3,7 +3,7 @@ import { useModal } from "./context/ModalContext";
 import logoImage from "@assets/LOGO_1787581255968.png";
 import storefrontImage from "@assets/WhatsApp_Image_2026-08-27_at_10.54.13_AM_1787836315161.jpeg";
 import {
-  AlertTriangle, ArrowRight, ArrowUpRight, BadgeCheck, Bell, Calendar, Camera, Check, CheckCircle2, CircleHelp, Clock3, Copy, ExternalLink, Eye, FileCheck2, FileText, Home, IdCard,
+  AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, Bell, Calendar, Camera, Check, CheckCircle2, CircleHelp, Clock3, Copy, ExternalLink, Eye, FileCheck2, FileText, Home, IdCard,
   Landmark, Mail, MapPin, Menu, MessageCircle, MessageSquare, Navigation, Phone, Plus, Printer, Receipt, Search, Send, Share2, ShieldCheck, Star, Trash2, UsersRound,
   WalletCards, X, type LucideIcon
 } from "lucide-react";
@@ -1843,17 +1843,29 @@ function CustomerTrackerModal({
   const [query, setQuery] = useState(initialQuery);
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<any[] | null>(null);
+  const [selectedApplication, setSelectedApplication] = useState<any | null>(null);
   const [searched, setSearched] = useState(false);
+
+  const formatDate = (dateStr?: string | Date) => {
+    if (!dateStr) return "-";
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return String(dateStr);
+    const day = String(d.getDate()).padStart(2, "0");
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const year = d.getFullYear();
+    return `${day}-${month}-${year}`;
+  };
 
   const executeLookup = async (q: string) => {
     if (!q.trim()) return;
     setLoading(true);
     setSearched(true);
+    setSelectedApplication(null);
     try {
       const res = await fetch(`/api/tracker/lookup?q=${encodeURIComponent(q.trim())}`);
       if (res.ok) {
         const data = await res.json();
-        setResults(data);
+        setResults(Array.isArray(data) ? data : []);
       } else {
         setResults([]);
       }
@@ -1876,10 +1888,146 @@ function CustomerTrackerModal({
     executeLookup(query);
   };
 
+  // Helper renderer for a single application's detailed live tracking card
+  const renderDetailedCard = (task: any, showBackButton: boolean = false) => {
+    return (
+      <div key={task.id} className="p-4 sm:p-5 rounded-2xl border border-[#ded5c6] bg-white shadow-sm space-y-4">
+        {showBackButton && (
+          <button
+            type="button"
+            onClick={() => setSelectedApplication(null)}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#177d70] hover:text-[#032e60] transition-colors cursor-pointer pb-1"
+          >
+            <ArrowLeft size={14} /> Back to all {results?.length} applications
+          </button>
+        )}
+
+        {/* Top Header: Customer ID, Service, Status, and Portal Link */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-gray-100 pb-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-xs font-bold bg-[#032e60] text-white px-2.5 py-0.5 rounded">
+                {task.customerId}
+              </span>
+              <span className="text-xs text-gray-500 font-medium">
+                Applicant: <strong className="text-gray-800">{task.customerName}</strong>
+              </span>
+            </div>
+            <h3 className="text-base sm:text-lg font-bold text-[#032e60] mt-1">{task.serviceName}</h3>
+          </div>
+
+          <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+            {task.applyUrl && (
+              <a
+                href={task.applyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#032e60] hover:bg-[#022349] text-white text-xs font-bold rounded-lg shadow-2xs hover:shadow transition-all shrink-0"
+                title={`Open official portal for ${task.serviceName}`}
+              >
+                <span>Apply Portal</span>
+                <ExternalLink size={13} />
+              </a>
+            )}
+            <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${
+              task.status === "Completed" ? "bg-emerald-100 text-emerald-800 border border-emerald-200" :
+              task.status === "On Hold" ? "bg-amber-100 text-amber-800 border border-amber-200" :
+              "bg-blue-100 text-blue-800 border border-blue-200"
+            }`}>
+              {task.status}
+            </span>
+          </div>
+        </div>
+
+        {/* Key Info Strip: Application ID, Registered Mobile, Application Date */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 py-2.5 px-3.5 bg-[#fcfaf5] rounded-xl border border-[#ede6d8] text-xs">
+          <div>
+            <span className="block text-[10px] uppercase font-bold text-gray-400">Application ID / Ref</span>
+            <span className="font-mono font-bold text-[#032e60]">{task.applicationNumber || `APP-${task.customerId || task.id}`}</span>
+          </div>
+          <div>
+            <span className="block text-[10px] uppercase font-bold text-gray-400">Registered Mobile</span>
+            <span className="font-medium text-gray-800">{task.mobileNumber || "-"}</span>
+          </div>
+          <div>
+            <span className="block text-[10px] uppercase font-bold text-gray-400">Application Date</span>
+            <span className="font-medium text-gray-800">{formatDate(task.createdAt)}</span>
+          </div>
+        </div>
+
+        {/* Progress Bar & Current Stage */}
+        <div className="space-y-1.5">
+          <div className="flex justify-between text-xs font-semibold">
+            <span className="text-blue-700 font-bold">Current Stage: {task.currentStep}</span>
+            <span className="text-gray-600 font-mono font-bold">{task.progressPercent}%</span>
+          </div>
+          <div className="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
+            <div className="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style={{ width: `${task.progressPercent}%` }} />
+          </div>
+        </div>
+
+        {/* Payment & Pending Information */}
+        <div className="flex items-center justify-between text-xs bg-[#f8f4eb] p-2.5 rounded-xl border border-[#e4dcce]">
+          <span className="text-[#657276]">
+            Payment Mode: <strong className="text-gray-800">{task.paymentType || "Cash"}</strong>
+            {task.amountPaid !== undefined && task.amountPaid > 0 && ` (₹${task.amountPaid} paid)`}
+          </span>
+          {(task.amountPending ?? 0) > 0 ? (
+            <span className="font-bold text-amber-900 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded flex items-center gap-1">
+              Pending Due: ₹{task.amountPending}
+            </span>
+          ) : (
+            <span className="font-semibold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">
+              ✓ No Dues Pending
+            </span>
+          )}
+        </div>
+
+        {/* Ready for Collection Banner */}
+        {task.status === "Completed" && (
+          <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 space-y-1">
+            <div className="font-bold flex items-center gap-1.5 text-emerald-800">
+              <CheckCircle2 size={16} className="text-emerald-600" />
+              Document Ready for Collection!
+            </div>
+            <p className="text-gray-700">Your application process is complete. Please collect your document from our office.</p>
+            <a
+              href="https://maps.app.goo.gl/boUHFrmjBcsLkwms9"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-900 font-semibold underline mt-1"
+            >
+              <MapPin size={13} /> View Airnet Computers on Google Maps
+            </a>
+          </div>
+        )}
+
+        {/* Milestones & Progress Steps */}
+        <div className="pt-2 border-t border-gray-100 space-y-2.5">
+          <div className="text-xs font-bold text-gray-700">Milestones & Progress Stages:</div>
+          {task.steps?.map((st: any, idx: number) => (
+            <div key={idx} className="flex items-center gap-2.5 text-xs">
+              <div className={`h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                st.status === "completed" ? "bg-emerald-500 text-white" :
+                st.status === "in-progress" ? "bg-blue-600 text-white ring-2 ring-blue-200" :
+                "bg-gray-200 text-gray-500"
+              }`}>
+                {st.status === "completed" ? "✓" : idx + 1}
+              </div>
+              <span className={st.status === "completed" ? "text-gray-800 font-medium" : st.status === "in-progress" ? "text-blue-700 font-bold" : "text-gray-400"}>
+                {st.title}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <ModalFrame title="Track Your Application" eyebrow="Live Status & Milestones" onClose={onClose}>
       <p className="mt-4 text-sm leading-6 text-[#657276]">
-        Enter your <strong>Customer ID</strong> (e.g. <code>AN-12345</code>), <strong>Application / Ack Number</strong>, or 10-digit mobile number to see real-time progress.
+        Enter your <strong>Customer ID</strong> (e.g. <code>AN-21378</code>), <strong>Registered Mobile Number</strong>, <strong>Customer Name</strong>, or unique <strong>Application ID</strong> to see real-time progress.
       </p>
 
       <form onSubmit={handleSearch} className="mt-5 flex gap-2">
@@ -1887,7 +2035,7 @@ function CustomerTrackerModal({
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="e.g. AN-58492 or Mobile / Ack No."
+          placeholder="Enter Customer ID, Mobile No, Name or Application ID..."
           required
           autoFocus
           className="flex-1 min-w-0 h-11 rounded-xl border border-[#d6cbb9] bg-[#fffdf8] px-3.5 text-sm font-semibold text-[#032e60] outline-none focus:border-[#177d70]"
@@ -1895,121 +2043,130 @@ function CustomerTrackerModal({
         <button
           type="submit"
           disabled={loading}
-          className="h-11 px-4 sm:px-5 shrink-0 rounded-xl bg-[#032e60] text-white font-bold text-sm hover:bg-[#0b477e] disabled:opacity-50 transition-colors"
+          className="h-11 px-4 sm:px-5 shrink-0 rounded-xl bg-[#032e60] text-white font-bold text-sm hover:bg-[#0b477e] disabled:opacity-50 transition-colors cursor-pointer"
         >
           {loading ? "Checking..." : "Track"}
         </button>
       </form>
 
-      {searched && results !== null && (
-        <div className="mt-5 space-y-4 max-h-[55vh] overflow-y-auto pr-1.5 custom-scrollbar">
+      {/* Loading Indicator */}
+      {loading && (
+        <div className="mt-8 py-8 text-center text-sm font-semibold text-[#032e60] flex items-center justify-center gap-2">
+          <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-[#177d70] border-t-transparent" />
+          Fetching live application status...
+        </div>
+      )}
+
+      {/* Search Results */}
+      {!loading && searched && results !== null && (
+        <div className="mt-5 space-y-4 max-h-[58vh] overflow-y-auto pr-1.5 custom-scrollbar">
+          {/* Scenario A: No records found */}
           {results.length === 0 ? (
-            <div className="p-6 text-center border border-dashed border-[#d6cbb9] rounded-xl bg-[#fcfaf5]">
+            <div className="p-6 text-center border border-dashed border-[#d6cbb9] rounded-2xl bg-[#fcfaf5]">
+              <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-[#fde8e8] text-[#e02424]">
+                <AlertCircle size={20} />
+              </div>
               <p className="text-sm font-bold text-[#032e60]">No application records found</p>
-              <p className="text-xs text-[#78878b] mt-1">Please verify your Customer ID or call Airnet Computers at {helpline}.</p>
+              <p className="text-xs text-[#78878b] mt-1.5 max-w-sm mx-auto leading-relaxed">
+                We couldn’t find any application matching <strong className="font-mono text-[#032e60]">"{query}"</strong>.
+                Please verify your Customer ID, Mobile Number, Name, or Application ID, or call Airnet Computers at {helpline}.
+              </p>
             </div>
+          ) : results.length === 1 ? (
+            /* Scenario B: Exactly 1 Application Found -> Display Detailed Card Directly */
+            renderDetailedCard(results[0], false)
+          ) : selectedApplication ? (
+            /* Scenario C: Multiple Applications -> One is selected for detailed inspection */
+            renderDetailedCard(selectedApplication, true)
           ) : (
-            results.map((task) => {
-              return (
-                <div key={task.id} className="p-4 rounded-xl border border-[#d6cbb9] bg-white shadow-sm space-y-3.5">
-                  <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+            /* Scenario D: Multiple Applications List */
+            <div className="space-y-3.5">
+              <div className="flex items-center justify-between pb-1 text-xs">
+                <span className="font-bold text-[#032e60]">
+                  Found <span className="text-[#177d70]">{results.length}</span> Applications
+                </span>
+                <span className="text-[11px] text-gray-500">
+                  Select an application below to view live details
+                </span>
+              </div>
+
+              {results.map((task) => (
+                <div
+                  key={task.id}
+                  className="p-4 rounded-2xl border border-[#ded5c6] bg-white shadow-xs space-y-3 hover:border-[#177d70]/40 transition-colors"
+                >
+                  {/* Top row: Service Name + Status */}
+                  <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="font-mono text-xs font-bold bg-[#032e60] text-white px-2.5 py-0.5 rounded">
-                        {task.customerId}
-                      </span>
-                      <h3 className="text-base font-bold text-[#032e60] mt-1">{task.serviceName}</h3>
-                      <p className="text-xs text-gray-500 font-medium">Customer: <strong>{task.customerName}</strong></p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <a
-                        href={task.applyUrl || "https://www.google.com"}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#032e60] hover:bg-[#022349] text-white text-xs font-bold rounded-lg shadow-2xs hover:shadow transition-all shrink-0"
-                        title={`Open official portal for ${task.serviceName}`}
-                      >
-                        <span>Apply</span>
-                        <ExternalLink size={13} />
-                      </a>
-                      <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${
-                        task.status === "Completed" ? "bg-emerald-100 text-emerald-800 border border-emerald-200" :
-                        task.status === "On Hold" ? "bg-amber-100 text-amber-800 border border-amber-200" :
-                        "bg-blue-100 text-blue-800 border border-blue-200"
-                      }`}>
-                        {task.status}
-                      </span>
-                    </div>
-                  </div>
-
-                  {task.applicationNumber && (
-                    <p className="text-xs text-gray-500">Ref / Ack No: <strong className="font-mono text-gray-700">{task.applicationNumber}</strong></p>
-                  )}
-
-                  <div>
-                    <div className="flex justify-between text-xs font-semibold mb-1">
-                      <span className="text-blue-700 font-bold">Stage: {task.currentStep}</span>
-                      <span className="text-gray-600 font-mono">{task.progressPercent}%</span>
-                    </div>
-                    <div className="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
-                      <div className="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style={{ width: `${task.progressPercent}%` }} />
-                    </div>
-                  </div>
-
-                  {/* Payment & Pending Information */}
-                  <div className="flex items-center justify-between text-xs bg-[#f8f4eb] p-2.5 rounded-lg border border-[#e4dcce]">
-                    <span className="text-[#657276]">
-                      Payment: <strong>{task.paymentType || "Cash"}</strong>
-                      {task.amountPaid !== undefined && task.amountPaid > 0 && ` (₹${task.amountPaid} paid)`}
-                    </span>
-                    {(task.amountPending ?? 0) > 0 ? (
-                      <span className="font-bold text-amber-900 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded flex items-center gap-1">
-                        Pending Due: ₹{task.amountPending}
-                      </span>
-                    ) : (
-                      <span className="font-semibold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">
-                        ✓ No Dues Pending
-                      </span>
-                    )}
-                  </div>
-
-                  {task.status === "Completed" && (
-                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-900 space-y-1">
-                      <div className="font-bold flex items-center gap-1.5 text-emerald-800">
-                        <CheckCircle2 size={15} className="text-emerald-600" />
-                        Document Ready for Collection!
-                      </div>
-                      <p className="text-gray-700">Please collect your Document from our office.</p>
-                      <a
-                        href="https://maps.app.goo.gl/boUHFrmjBcsLkwms9"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-900 font-semibold underline mt-1"
-                      >
-                        <MapPin size={13} /> View Airnet Computers on Google Maps
-                      </a>
-                    </div>
-                  )}
-
-                  <div className="pt-2 border-t border-gray-100 space-y-2">
-                    <div className="text-xs font-bold text-gray-700">Milestones & Steps:</div>
-                    {task.steps?.map((st: any, idx: number) => (
-                      <div key={idx} className="flex items-center gap-2 text-xs">
-                        <div className={`h-4 w-4 rounded-full flex items-center justify-center text-[9px] font-bold shrink-0 ${
-                          st.status === "completed" ? "bg-emerald-500 text-white" :
-                          st.status === "in-progress" ? "bg-blue-600 text-white ring-2 ring-blue-200" :
-                          "bg-gray-200 text-gray-500"
-                        }`}>
-                          {st.status === "completed" ? "✓" : idx + 1}
-                        </div>
-                        <span className={st.status === "completed" ? "text-gray-800 font-medium" : st.status === "in-progress" ? "text-blue-700 font-bold" : "text-gray-400"}>
-                          {st.title}
+                      <h3 className="text-sm sm:text-base font-bold text-[#032e60] leading-snug">
+                        {task.serviceName}
+                      </h3>
+                      <div className="flex flex-wrap items-center gap-2 mt-1">
+                        <span className="font-mono text-[11px] font-bold bg-[#032e60] text-white px-2 py-0.5 rounded">
+                          {task.customerId}
+                        </span>
+                        <span className="text-xs text-gray-600 font-medium">
+                          {task.customerName}
                         </span>
                       </div>
-                    ))}
+                    </div>
+                    <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0 ${
+                      task.status === "Completed" ? "bg-emerald-100 text-emerald-800 border border-emerald-200" :
+                      task.status === "On Hold" ? "bg-amber-100 text-amber-800 border border-amber-200" :
+                      "bg-blue-100 text-blue-800 border border-blue-200"
+                    }`}>
+                      {task.status}
+                    </span>
+                  </div>
+
+                  {/* Details row: App ID, Phone, Date */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 py-2 px-3 bg-[#fcfaf5] rounded-xl border border-[#ede6d8] text-xs">
+                    <div>
+                      <span className="block text-[10px] uppercase font-bold text-gray-400">Application ID</span>
+                      <span className="font-mono font-semibold text-[#032e60]">{task.applicationNumber || `APP-${task.customerId || task.id}`}</span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] uppercase font-bold text-gray-400">Registered Mobile</span>
+                      <span className="font-medium text-gray-700">{task.mobileNumber || "-"}</span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] uppercase font-bold text-gray-400">Application Date</span>
+                      <span className="font-medium text-gray-700">{formatDate(task.createdAt)}</span>
+                    </div>
+                  </div>
+
+                  {/* Progress Bar & Stage Summary */}
+                  <div>
+                    <div className="flex justify-between text-[11px] font-semibold mb-1">
+                      <span className="text-blue-700 font-bold truncate pr-2">Stage: {task.currentStep}</span>
+                      <span className="text-gray-600 font-mono shrink-0">{task.progressPercent}%</span>
+                    </div>
+                    <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
+                      <div className="bg-blue-600 h-2 rounded-full transition-all duration-300" style={{ width: `${task.progressPercent}%` }} />
+                    </div>
+                  </div>
+
+                  {/* Action Button: View Status / Track Application */}
+                  <div className="pt-1.5 flex items-center justify-between gap-2 border-t border-gray-100">
+                    <span className="text-[11px] text-gray-500 font-medium">
+                      {(task.amountPending ?? 0) > 0 ? (
+                        <span className="text-amber-800 font-bold">Due: ₹{task.amountPending}</span>
+                      ) : (
+                        <span className="text-emerald-700 font-medium">✓ Dues clear</span>
+                      )}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedApplication(task)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#032e60] hover:bg-[#0b477e] text-white text-xs font-bold transition-all shadow-2xs cursor-pointer"
+                    >
+                      <span>View Status / Track Application</span>
+                      <ArrowRight size={13} className="text-[#f2b544]" />
+                    </button>
                   </div>
                 </div>
-              );
-            })
+              ))}
+            </div>
           )}
         </div>
       )}
