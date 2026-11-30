@@ -5,6 +5,7 @@ import {
   getAcceptedWhatsAppMessage,
   getRejectedWhatsAppMessage,
   getOnHoldWhatsAppMessage,
+  getInProcessWhatsAppMessage,
   openWhatsAppChat,
   AIRNET_WHATSAPP_BUSINESS_NUMBER,
   AIRNET_MAPS_URL,
@@ -12,7 +13,7 @@ import {
 
 export interface AdminWhatsAppModalProps {
   isOpen: boolean;
-  status: "Accepted" | "Rejected" | "On Hold" | null;
+  status: "Accepted" | "Rejected" | "On Hold" | "In Progress" | "Under Process" | "Process" | string | null;
   application: NotificationApplication | null;
   onClose: () => void;
   onTrackerNavigate?: () => void;
@@ -36,8 +37,12 @@ export function AdminWhatsAppModal({
         return getRejectedWhatsAppMessage(application);
       case "On Hold":
         return getOnHoldWhatsAppMessage(application);
+      case "In Progress":
+      case "Under Process":
+      case "Process":
+        return getInProcessWhatsAppMessage(application);
       default:
-        return "";
+        return getInProcessWhatsAppMessage(application);
     }
   }, [application, status]);
 

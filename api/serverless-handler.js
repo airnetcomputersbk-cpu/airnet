@@ -62603,7 +62603,7 @@ async function warmAllBackendCaches() {
       helpline: mobile,
       adminEmail: CONSTANT_ADMIN_EMAIL2,
       address: "Opp. Congress Office, Near Omer Masjid, Haralayya Chowk, Basavakalyan \u2013 585327",
-      mapsUrl: "https://maps.app.goo.gl/B6R9Jy9GfA1VdMoB8"
+      mapsUrl: "https://maps.app.goo.gl/boUHFrmjBcsLkwms9"
     };
     setCache("business-info", info, 3600);
     try {
@@ -67103,7 +67103,7 @@ router2.get("/business-info", async (_req, res) => {
       helpline: mobile,
       adminEmail: CONSTANT_ADMIN_EMAIL,
       address: "Opp. Congress Office, Near Omer Masjid, Haralayya Chowk, Basavakalyan \u2013 585327",
-      mapsUrl: "https://maps.app.goo.gl/B6R9Jy9GfA1VdMoB8"
+      mapsUrl: "https://maps.app.goo.gl/boUHFrmjBcsLkwms9"
     };
     setCache("business-info", info, 3600);
     res.setHeader("X-Cache", "MISS");
@@ -67117,7 +67117,7 @@ router2.get("/business-info", async (_req, res) => {
       helpline: "+91 7892881086",
       adminEmail: "airnetcomputersbk@gmail.com",
       address: "Opp. Congress Office, Near Omer Masjid, Haralayya Chowk, Basavakalyan \u2013 585327",
-      mapsUrl: "https://maps.app.goo.gl/B6R9Jy9GfA1VdMoB8"
+      mapsUrl: "https://maps.app.goo.gl/boUHFrmjBcsLkwms9"
     });
   }
 });

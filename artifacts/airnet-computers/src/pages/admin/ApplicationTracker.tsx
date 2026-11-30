@@ -641,8 +641,10 @@ Dear Customer,
 🛠️ *Service:* ${task.serviceName}
 ${task.applicationNumber ? `🔖 *Ref/Ack No:* ${task.applicationNumber}\n` : ""}📍 *Current Step:* ${task.currentStep}
 📊 *Progress:* ${task.progressPercent}% [${task.status}]
-${task.targetDate ? `📅 *Est. Ready Date:* ${formatDateDMY(task.targetDate)}\n` : ""}${paymentInfo}ℹ️ Your application is currently being processed.
-For any queries, reply to this message or call ${helplinePhone}.
+${task.targetDate ? `📅 *Est. Ready Date:* ${formatDateDMY(task.targetDate)}\n` : ""}${paymentInfo}ℹ️ Your application is currently under process.
+📍 *Location:* Airnet Computers, Haralayya Chowk, Basavakalyan
+🗺️ *Google Maps:* https://maps.app.goo.gl/boUHFrmjBcsLkwms9
+📞 *Helpline:* ${helplinePhone}
 
 Thank you for choosing Airnet Computers!`;
   };

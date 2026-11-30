@@ -1584,7 +1584,7 @@ Status: ● Enquiry Received
 Airnet Computers (Md Amjad Ali) will review your enquiry in the Admin panel and call you on ${mobileNumber} to confirm documents and complete your application.
 
 📍 Center Address: Opp. Congress Office, Near Omer Masjid, Haralayya Chowk, Basavakalyan – 585327
-🗺️ Google Maps: https://maps.app.goo.gl/B6R9Jy9GfA1VdMoB8
+🗺️ Google Maps: https://maps.app.goo.gl/boUHFrmjBcsLkwms9
 📞 Helpline: ${helpline}
 
 Thank you for choosing Airnet Computers!`;
@@ -1928,6 +1928,25 @@ function CustomerTrackerModal({
               className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-900 font-semibold underline mt-1"
             >
               <MapPin size={13} /> View Airnet Computers on Google Maps
+            </a>
+          </div>
+        )}
+
+        {/* Under Process Banner */}
+        {task.status !== "Completed" && task.status !== "Rejected" && (
+          <div className="p-3.5 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-950 space-y-1.5">
+            <div className="font-bold flex items-center gap-1.5 text-blue-900">
+              <Clock3 size={15} className="text-blue-700" />
+              Application Under Process
+            </div>
+            <p className="text-gray-700">Your application is currently under process by Airnet Computers. For document submission or office visit:</p>
+            <a
+              href="https://maps.app.goo.gl/boUHFrmjBcsLkwms9"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[#177d70] hover:text-[#032e60] font-semibold underline mt-0.5"
+            >
+              <MapPin size={13} /> View Airnet Computers on Google Maps (https://maps.app.goo.gl/boUHFrmjBcsLkwms9)
             </a>
           </div>
         )}

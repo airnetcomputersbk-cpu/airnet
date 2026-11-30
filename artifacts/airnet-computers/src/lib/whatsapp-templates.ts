@@ -95,6 +95,38 @@ ${AIRNET_MAPS_URL}`;
 }
 
 /**
+ * Template D: When Application Status is Under Process / In Progress
+ */
+export function getInProcessWhatsAppMessage(app: NotificationApplication, currentStep?: string, progressPercent?: number): string {
+  const customerId = app.customerId || "AN-Pending";
+  const customerName = app.customerName || "Customer";
+  const mobileNumber = app.mobileNumber || "";
+  const serviceName = app.serviceName || "Online Service";
+
+  return `Your Customer Reference
+
+${customerId}
+
+Applicant: ${customerName}
+
+Mobile Number: ${mobileNumber}
+
+Service: ${serviceName}
+
+Status: ● Application Under Process${currentStep ? `\nCurrent Step: ${currentStep}` : ""}${progressPercent !== undefined ? `\nProgress: ${progressPercent}%` : ""}
+
+Your application is currently under process by Airnet Computers (Md Amjad Ali). Our team is actively working on your request.
+
+For in-person updates or document submission:
+📍 Airnet Computers, Haralayya Chowk, Basavakalyan
+🗺️ Google Maps: ${AIRNET_MAPS_URL}
+📞 Helpline: ${AIRNET_HELPLINE_DISPLAY}
+
+Thank you for choosing Airnet Computers!
+${AIRNET_MAPS_URL}`;
+}
+
+/**
  * Helper to open WhatsApp Web/App addressed to the customer
  */
 export function openWhatsAppChat(customerMobile: string, messageText: string): void {

@@ -197,7 +197,7 @@ export async function warmAllBackendCaches(): Promise<void> {
       helpline: mobile,
       adminEmail: CONSTANT_ADMIN_EMAIL,
       address: "Opp. Congress Office, Near Omer Masjid, Haralayya Chowk, Basavakalyan – 585327",
-      mapsUrl: "https://maps.app.goo.gl/B6R9Jy9GfA1VdMoB8",
+      mapsUrl: "https://maps.app.goo.gl/boUHFrmjBcsLkwms9",
     };
     setCache("business-info", info, 3600);
 
