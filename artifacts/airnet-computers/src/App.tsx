@@ -473,6 +473,13 @@ function App() {
             ))}
           </nav>
           <div className="flex items-center gap-2 shrink-0">
+            <button 
+              data-testid="button-header-track"
+              onClick={() => setModal("tracker")} 
+              className="desktop-only flex items-center gap-1.5 sm:gap-2 rounded-full border border-[#f2b544] bg-[#f2b544]/15 hover:bg-[#f2b544] text-[#f2b544] hover:text-[#032e60] px-3.5 xl:px-4 py-2 text-[12px] font-bold transition-all shadow-xs cursor-pointer"
+            >
+              <Clock3 size={14} /> Track your application
+            </button>
             <a href="/admin/dashboard" className="desktop-only flex items-center gap-1.5 sm:gap-2 rounded-full border border-[#6686a2] px-3.5 xl:px-4 py-2 text-[12px] font-bold transition-colors hover:border-[#f2b544] hover:text-[#f2b544]">
               <UsersRound size={15} /> Admin
             </a>
@@ -504,6 +511,7 @@ function App() {
               </button>
             ))}
             <button data-testid="mobile-button-notifications" onClick={() => { setMobileOpen(false); scrollTo("notifications"); }} className="mt-1 flex items-center gap-2 text-left text-[#f2b544]"><Bell size={15} /> Check Latest Notifications <ArrowRight size={15} /></button>
+            <button data-testid="mobile-button-track" onClick={() => { setMobileOpen(false); setModal("tracker"); }} className="mt-2 flex items-center gap-2 rounded-full border border-[#f2b544] bg-[#f2b544]/15 px-4 py-2 text-sm font-bold text-[#f2b544]"><Clock3 size={15} /> Track your application</button>
           </div>
         </nav>}
       </header>
@@ -521,17 +529,32 @@ function App() {
               <p data-testid="text-hero-copy" className="fade-up fade-up-delay mt-5 sm:mt-7 max-w-[510px] text-base sm:text-[17px] leading-relaxed text-[#c6d5df]">
                 Apply for PAN, voter ID, certificates and everyday government forms with a little help from people nearby. Bring your documents. We’ll help with the rest.
               </p>
-              <div className="fade-up fade-up-delay-2 mt-7 sm:mt-9 flex flex-wrap gap-3">
-                <button data-testid="button-hero-start" onClick={() => scrollTo("services")} className="group flex items-center gap-3 rounded-full bg-[#f2b544] px-5 py-3 sm:py-3.5 text-xs sm:text-sm font-bold text-[#032e60] transition-all hover:bg-[#ffc968]">
+              <div className="fade-up fade-up-delay-2 mt-7 sm:mt-9 flex flex-wrap items-center gap-3">
+                <button data-testid="button-hero-start" onClick={() => scrollTo("services")} className="group flex items-center gap-3 rounded-full bg-[#f2b544] px-5 py-3 sm:py-3.5 text-xs sm:text-sm font-bold text-[#032e60] transition-all hover:bg-[#ffc968] cursor-pointer shadow-sm">
                   Start an application <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" />
                 </button>
-                <button data-testid="button-hero-visit" onClick={() => scrollTo("visit")} className="flex items-center gap-2 rounded-full border border-[#6e8ca5] px-5 py-3 sm:py-3.5 text-xs sm:text-sm font-bold text-[#f8f4eb] transition-all hover:border-[#f2b544] hover:text-[#f2b544]">
+                <button
+                  data-testid="button-hero-track"
+                  onClick={() => setModal("tracker")}
+                  className="group flex items-center gap-2 sm:gap-2.5 rounded-full border-2 border-[#f2b544] bg-[#032e60]/85 hover:bg-[#f2b544] px-5 py-3 sm:py-3.5 text-xs sm:text-sm font-bold text-[#f8f4eb] hover:text-[#032e60] transition-all shadow-sm hover:shadow-md cursor-pointer"
+                >
+                  <Clock3 size={16} className="text-[#f2b544] group-hover:text-[#032e60] transition-colors" />
+                  <span>Track your application</span>
+                </button>
+                <button data-testid="button-hero-visit" onClick={() => scrollTo("visit")} className="flex items-center gap-2 rounded-full border border-[#6e8ca5] px-5 py-3 sm:py-3.5 text-xs sm:text-sm font-bold text-[#f8f4eb] transition-all hover:border-[#f2b544] hover:text-[#f2b544] cursor-pointer">
                   Book a visit
                 </button>
               </div>
-              <div className="fade-up fade-up-delay-3 mt-8 sm:mt-11 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[#244a70] pt-4 sm:pt-5 text-[11px] text-[#a7bdc9]">
+              <div className="fade-up fade-up-delay-3 mt-8 sm:mt-11 flex flex-wrap items-center gap-x-5 gap-y-2.5 border-t border-[#244a70] pt-4 sm:pt-5 text-[11px] text-[#a7bdc9]">
                 <span className="flex items-center gap-2"><ShieldCheck size={15} className="text-[#a5d8c9]" /> Clear pricing before we begin</span>
-                <button onClick={() => setModal("tracker")} className="flex items-center gap-2 text-[#f8f4eb] hover:text-[#f2b544] transition-colors cursor-pointer"><Clock3 size={15} className="text-[#f2b544]" /> Track your application</button>
+                <button
+                  data-testid="button-subhero-track"
+                  onClick={() => setModal("tracker")}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#f2b544]/60 bg-[#163e66] hover:bg-[#f2b544] text-[#f8f4eb] hover:text-[#032e60] px-3.5 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer group"
+                >
+                  <Clock3 size={14} className="text-[#f2b544] group-hover:text-[#032e60] transition-colors" />
+                  <span>Track your application</span>
+                </button>
               </div>
             </div>
             <div className="relative flex items-center justify-center lg:justify-end py-4 lg:py-0 overflow-hidden">
@@ -935,6 +958,14 @@ function App() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-3"><h3 className="font-display text-lg sm:text-xl font-bold tracking-[-.04em] text-[#032e60]">{title}</h3><Icon size={21} className="shrink-0 text-[#177d70] transition-transform group-hover:rotate-[-8deg]" /></div>
                     <p className="mt-2 max-w-[540px] text-sm leading-6 text-[#5b7374]">{copy}</p>
+                    {number === "03" && (
+                      <button
+                        onClick={() => setModal("tracker")}
+                        className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#177d70] bg-[#177d70]/10 hover:bg-[#177d70] text-[#177d70] hover:text-white px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer shadow-xs"
+                      >
+                        <Clock3 size={14} /> Track your application
+                      </button>
+                    )}
                   </div>
                 </div>)}
               </div>
@@ -969,7 +1000,7 @@ function App() {
         <section className="relative overflow-hidden bg-[#d9e9ee] py-12 sm:py-16">
           <div className="container-airnet relative grid items-center gap-6 sm:gap-8 md:grid-cols-[1fr_auto]">
             <div><p className="eyebrow text-[#17687d]">Need to check an application?</p><h2 className="font-display mt-3 max-w-[650px] text-2xl sm:text-3xl font-bold leading-tight tracking-[-.06em] text-[#032e60] md:text-4xl">Keep your reference number.<br /><span className="serif-italic text-[#17687d]">We’ll help track the rest.</span></h2></div>
-            <button data-testid="button-cta-contact" onClick={() => setModal("tracker")} className="group flex w-fit items-center gap-3 rounded-full bg-[#032e60] px-5 py-3.5 text-sm font-bold text-[#f8f4eb] transition-all hover:bg-[#0b477e]">Track my application <Clock3 size={17} className="text-[#f2b544] transition-transform group-hover:rotate-12" /></button>
+            <button data-testid="button-cta-contact" onClick={() => setModal("tracker")} className="group flex w-fit items-center gap-3 rounded-full bg-[#032e60] px-5 py-3.5 text-sm font-bold text-[#f8f4eb] transition-all hover:bg-[#0b477e] cursor-pointer shadow-sm">Track your application <Clock3 size={17} className="text-[#f2b544] transition-transform group-hover:rotate-12" /></button>
           </div>
           <div className="pointer-events-none absolute -right-16 -top-20 h-60 w-60 rounded-full border border-[#8cb4c0]" />
         </section>
@@ -1003,7 +1034,7 @@ function App() {
         <div className="container-airnet flex flex-col justify-between gap-4 text-xs md:flex-row md:items-center text-center md:text-left">
           <span className="font-display font-bold text-[#f8f4eb]">Airnet Computers Online Service center</span>
           <span>Practical online help, close to home.</span>
-          <div className="flex justify-center md:justify-end gap-5"><button data-testid="footer-link-privacy" onClick={() => flash("We handle your documents carefully and only for the service you request.")} className="hover:text-[#f2b544]">Privacy</button><button data-testid="footer-link-notifications" onClick={() => scrollTo("notifications")} className="hover:text-[#f2b544]">Notifications</button></div>
+          <div className="flex justify-center md:justify-end gap-5"><button data-testid="footer-link-track" onClick={() => setModal("tracker")} className="hover:text-[#f2b544] cursor-pointer">Track your application</button><button data-testid="footer-link-privacy" onClick={() => flash("We handle your documents carefully and only for the service you request.")} className="hover:text-[#f2b544]">Privacy</button><button data-testid="footer-link-notifications" onClick={() => scrollTo("notifications")} className="hover:text-[#f2b544]">Notifications</button></div>
         </div>
       </footer>
 
