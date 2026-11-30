@@ -1067,28 +1067,117 @@ export default function DailyReports() {
         )}
       </div>
 
-      {/* Main Grid: Settings & KPIs */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Admin Settings & Controls */}
-        <div className="lg:col-span-1 bg-white p-6 rounded-2xl shadow-sm border border-gray-200 flex flex-col justify-between">
+      {/* 1. Executive Metrics Summary (First Row) */}
+      <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+        <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-5">
           <div>
-            <div className="flex items-center justify-between pb-4 border-b border-gray-100">
-              <div className="flex items-center gap-2">
-                <Sliders className="w-5 h-5 text-[#032e60]" />
-                <h2 className="font-bold text-gray-900 text-base">Report Settings & Schedule</h2>
-              </div>
-              <span className="text-[10px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-full">
-                IST Timezone
-              </span>
-            </div>
+            <h2 className="font-bold text-gray-900 text-base">Executive Metrics Summary</h2>
+            <p className="text-xs text-gray-500">
+              Calculated for: <span className="font-semibold text-[#032e60]">{formatDateDMY(selectedDate)} (12:00 AM – 11:59 PM IST)</span>
+            </p>
+          </div>
+          <button
+            onClick={() => fetchReportMetrics(selectedDate)}
+            className="p-1.5 hover:bg-gray-100 text-gray-500 rounded-lg transition-colors cursor-pointer"
+            title="Refresh metrics"
+          >
+            <RefreshCw className={`w-4 h-4 ${metricsLoading ? "animate-spin" : ""}`} />
+          </button>
+        </div>
 
-            <form onSubmit={handleSaveSettings} className="mt-5 space-y-4">
+        {/* 6 Executive Summary KPI Cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+          {/* Total Requests */}
+          <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl">
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Total Requests</span>
+            <div className="text-2xl font-black text-slate-800 mt-1">{metrics?.totalRequests ?? 0}</div>
+            <span className="text-[11px] text-slate-500 mt-1 block">All registered records</span>
+          </div>
+
+          {/* Received Today */}
+          <div className="bg-blue-50 border border-blue-200 p-4 rounded-xl">
+            <span className="text-[11px] font-bold text-blue-600 uppercase tracking-wider block">Received Today</span>
+            <div className="text-2xl font-black text-blue-900 mt-1">{metrics?.requestsReceivedToday ?? 0}</div>
+            <span className="text-[11px] text-blue-600 font-semibold mt-1 block">New citizen enquiries</span>
+          </div>
+
+          {/* Completed Today */}
+          <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-xl">
+            <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider block">Completed Today</span>
+            <div className="text-2xl font-black text-emerald-900 mt-1">{metrics?.requestsCompletedToday ?? 0}</div>
+            <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">Delivered on report date</span>
+          </div>
+
+          {/* Pending End */}
+          <div className="bg-amber-50 border border-amber-200 p-4 rounded-xl">
+            <span className="text-[11px] font-bold text-amber-700 uppercase tracking-wider block">Pending Requests</span>
+            <div className="text-2xl font-black text-amber-900 mt-1">{metrics?.requestsPendingEnd ?? 0}</div>
+            <span className="text-[11px] text-amber-700 font-semibold mt-1 block">Awaiting completion</span>
+          </div>
+
+          {/* Overdue */}
+          <div className={`p-4 rounded-xl border ${
+            (metrics?.overdueRequestsCount || 0) > 0
+              ? "bg-red-50 border-red-300 text-red-900"
+              : "bg-gray-50 border-gray-200 text-gray-700"
+          }`}>
+            <span className="text-[11px] font-bold uppercase tracking-wider block">Overdue Tasks</span>
+            <div className="text-2xl font-black mt-1">{metrics?.overdueRequestsCount ?? 0}</div>
+            <span className="text-[11px] font-semibold mt-1 block">Exceeded target deadline</span>
+          </div>
+
+          {/* Today's Collections */}
+          <div className="bg-indigo-50 border border-indigo-200 p-4 rounded-xl">
+            <span className="text-[11px] font-bold text-indigo-600 uppercase tracking-wider block">Collected Today</span>
+            <div className="text-2xl font-black text-indigo-900 mt-1">
+              ₹{(metrics?.totalPaymentAmountToday ?? 0).toLocaleString("en-IN")}
+            </div>
+            <span className="text-[11px] text-indigo-600 font-semibold mt-1 block">
+              {metrics?.paymentsReceivedTodayCount ?? 0} payments received
+            </span>
+          </div>
+        </div>
+
+        {/* Financial Overview Banner */}
+        <div className="mt-5 p-4 bg-slate-900 text-white rounded-xl flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span className="text-xs text-slate-400 block">Total Outstanding Udhar / Balance:</span>
+            <span className="text-xl font-black text-orange-400">
+              ₹{(metrics?.totalOutstandingAmount ?? 0).toLocaleString("en-IN")}
+            </span>
+            <span className="text-xs text-slate-300 ml-2">
+              across {metrics?.requestsWithOutstandingBalanceCount ?? 0} requests
+            </span>
+          </div>
+          <div className="text-right text-xs text-slate-300 space-y-1">
+            <div>Total Billed: <strong className="text-white">₹{(metrics?.totalHistoricalBilled ?? 0).toLocaleString("en-IN")}</strong></div>
+            <div>Total Collected: <strong className="text-white">₹{(metrics?.totalHistoricalCollected ?? 0).toLocaleString("en-IN")}</strong></div>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Report Settings & Schedule (Second Row) */}
+      <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+        <div className="flex items-center justify-between pb-4 border-b border-gray-100">
+          <div className="flex items-center gap-2">
+            <Sliders className="w-5 h-5 text-[#032e60]" />
+            <h2 className="font-bold text-gray-900 text-base">Report Settings & Schedule</h2>
+          </div>
+          <span className="text-[10px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-full">
+            IST Timezone
+          </span>
+        </div>
+
+        <form onSubmit={handleSaveSettings} className="mt-5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Form Fields: Inputs */}
+            <div className="lg:col-span-8 space-y-4">
               {/* Email Provider Selector */}
               <div>
                 <label className="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1">
                   Email Dispatch Provider
                 </label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setFormEmailProvider("gmail_api")}
@@ -1117,231 +1206,146 @@ export default function DailyReports() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1">
-                  Admin Email (Official Shop Account)
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
-                  <input
-                    type="email"
-                    required
-                    value={formAdminEmail}
-                    onChange={(e) => setFormAdminEmail(e.target.value)}
-                    placeholder="airnetcomputersbk@gmail.com"
-                    className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono"
-                  />
-                </div>
-                <p className="text-[11px] text-gray-500 mt-1">Official sender email address.</p>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1 flex items-center justify-between">
-                  <span>Destination Recipient Email</span>
-                  <span className="text-[10px] text-blue-600 font-semibold normal-case">Receives all daily summaries</span>
-                </label>
-                <div className="relative">
-                  <Send className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
-                  <input
-                    type="email"
-                    required
-                    value={formRecipientEmail}
-                    onChange={(e) => setFormRecipientEmail(e.target.value)}
-                    placeholder="rasoolahmed246@gmail.com"
-                    className="w-full pl-9 pr-3 py-2 text-sm border border-blue-300 bg-blue-50/20 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-medium text-gray-900 font-mono"
-                  />
-                </div>
-                <p className="text-[11px] text-gray-500 mt-1">All audit summaries, pending tasks & PDF reports are delivered to this mailbox.</p>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1">
-                  Scheduled Delivery Time (IST)
-                </label>
-                <div className="relative">
-                  <Clock className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
-                  <input
-                    type="time"
-                    required
-                    value={formScheduledTime}
-                    onChange={(e) => setFormScheduledTime(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono"
-                  />
-                </div>
-                <p className="text-[11px] text-gray-500 mt-1">Default: 23:00 (11:00 PM IST) daily.</p>
-              </div>
-
-              <div className="pt-2">
-                <label className="flex items-center gap-3 p-3 bg-gray-50 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-100/70 transition-colors">
-                  <input
-                    type="checkbox"
-                    checked={formAutoEnabled}
-                    onChange={(e) => setFormAutoEnabled(e.target.checked)}
-                    className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 border-gray-300 cursor-pointer"
-                  />
-                  <div>
-                    <span className="font-bold text-sm text-gray-900 block">Automatic Daily Reporting</span>
-                    <span className="text-xs text-gray-500">
-                      Runs server-side background worker independently of browser.
-                    </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1">
+                    Admin Email (Official Shop Account)
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
+                    <input
+                      type="email"
+                      required
+                      value={formAdminEmail}
+                      onChange={(e) => setFormAdminEmail(e.target.value)}
+                      placeholder="airnetcomputersbk@gmail.com"
+                      className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono"
+                    />
                   </div>
-                </label>
+                  <p className="text-[11px] text-gray-500 mt-1">Official sender email address.</p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1 flex items-center justify-between">
+                    <span>Destination Recipient Email</span>
+                    <span className="text-[10px] text-blue-600 font-semibold normal-case">Receives all daily summaries</span>
+                  </label>
+                  <div className="relative">
+                    <Send className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
+                    <input
+                      type="email"
+                      required
+                      value={formRecipientEmail}
+                      onChange={(e) => setFormRecipientEmail(e.target.value)}
+                      placeholder="rasoolahmed246@gmail.com"
+                      className="w-full pl-9 pr-3 py-2 text-sm border border-blue-300 bg-blue-50/20 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-medium text-gray-900 font-mono"
+                    />
+                  </div>
+                  <p className="text-[11px] text-gray-500 mt-1">All audit summaries, pending tasks & PDF reports are delivered to this mailbox.</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1">
+                    Scheduled Delivery Time (IST)
+                  </label>
+                  <div className="relative">
+                    <Clock className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
+                    <input
+                      type="time"
+                      required
+                      value={formScheduledTime}
+                      onChange={(e) => setFormScheduledTime(e.target.value)}
+                      className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono"
+                    />
+                  </div>
+                  <p className="text-[11px] text-gray-500 mt-1">Default: 23:00 (11:00 PM IST) daily.</p>
+                </div>
+
+                <div>
+                  <label className="flex items-center gap-3 p-3 bg-gray-50 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-100/70 transition-colors mt-1">
+                    <input
+                      type="checkbox"
+                      checked={formAutoEnabled}
+                      onChange={(e) => setFormAutoEnabled(e.target.checked)}
+                      className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 border-gray-300 cursor-pointer"
+                    />
+                    <div>
+                      <span className="font-bold text-sm text-gray-900 block">Automatic Daily Reporting</span>
+                      <span className="text-xs text-gray-500">
+                        Runs server-side background worker independently of browser.
+                      </span>
+                    </div>
+                  </label>
+                </div>
               </div>
 
               <div className="pt-2">
                 <button
                   type="submit"
                   disabled={savingSettings}
-                  className="w-full py-2.5 px-4 bg-[#032e60] hover:bg-[#043c7d] text-white rounded-xl font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                  className="w-full sm:w-auto px-6 py-2.5 bg-[#032e60] hover:bg-[#043c7d] text-white rounded-xl font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                 >
                   {savingSettings ? <RefreshCw className="w-4 h-4 animate-spin" /> : saveSuccess ? <Check className="w-4 h-4 text-green-300" /> : <CheckCircle2 className="w-4 h-4" />}
                   <span>{saveSuccess ? "Settings Saved!" : savingSettings ? "Saving..." : "Save Settings"}</span>
                 </button>
               </div>
-            </form>
-          </div>
-
-          {/* Quick Schedule Status Box */}
-          <div className="mt-6 pt-4 border-t border-gray-100 bg-slate-50 p-4 rounded-xl text-xs space-y-2 text-gray-600">
-            <div className="flex justify-between items-center">
-              <span>Delivery Status:</span>
-              <span
-                className={`font-bold px-2 py-0.5 rounded text-[11px] ${
-                  settings?.lastRunStatus === "Accepted by Gmail API" || settings?.lastRunStatus === "Success" || settings?.lastRunStatus === "Manual Sent"
-                    ? "bg-green-100 text-green-800"
-                    : settings?.lastRunStatus === "Config Missing"
-                    ? "bg-amber-100 text-amber-800"
-                    : settings?.lastRunStatus === "Failed"
-                    ? "bg-red-100 text-red-800"
-                    : "bg-gray-200 text-gray-700"
-                }`}
-              >
-                {settings?.lastRunStatus || "Ready to Send"}
-              </span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span>Last Reported Date:</span>
-              <span className="font-semibold text-gray-900">{settings?.lastRunDate ? formatDateDMY(settings.lastRunDate) : "Today"}</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span>Next Run (IST):</span>
-              <span className="font-semibold text-blue-700">
-                {settings?.autoEnabled ? nextScheduled?.nextRunFormatted : "Disabled"}
-              </span>
             </div>
 
-            <div className="pt-2 flex gap-2">
-              <button
-                type="button"
-                onClick={isGmailActive ? handleSendGmailTestEmail : handleSendTestEmail}
-                disabled={isSendingTest || isSendingGmailTest}
-                className="flex-1 py-1.5 px-2 bg-white border border-gray-300 hover:bg-gray-100 rounded-lg font-semibold text-gray-700 text-xs flex items-center justify-center gap-1 transition-all cursor-pointer"
-              >
-                <Mail className="w-3.5 h-3.5 text-gray-500" />
-                <span>Test Email</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDownloadPDF(selectedDate)}
-                className="flex-1 py-1.5 px-2 bg-white border border-gray-300 hover:bg-gray-100 rounded-lg font-semibold text-gray-700 text-xs flex items-center justify-center gap-1 transition-all cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5 text-gray-500" />
-                <span>Get PDF</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Column: Executive Summary Cards (6 KPIs) */}
-        <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
-            <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-5">
-              <div>
-                <h2 className="font-bold text-gray-900 text-base">Executive Metrics Summary</h2>
-                <p className="text-xs text-gray-500">
-                  Calculated for: <span className="font-semibold text-[#032e60]">{formatDateDMY(selectedDate)} (12:00 AM – 11:59 PM IST)</span>
-                </p>
-              </div>
-              <button
-                onClick={() => fetchReportMetrics(selectedDate)}
-                className="p-1.5 hover:bg-gray-100 text-gray-500 rounded-lg transition-colors cursor-pointer"
-                title="Refresh metrics"
-              >
-                <RefreshCw className={`w-4 h-4 ${metricsLoading ? "animate-spin" : ""}`} />
-              </button>
-            </div>
-
-            {/* 6 Executive Summary KPI Cards */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              {/* Total Requests */}
-              <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Total Requests</span>
-                <div className="text-2xl font-black text-slate-800 mt-1">{metrics?.totalRequests ?? 0}</div>
-                <span className="text-[11px] text-slate-500 mt-1 block">All registered records</span>
-              </div>
-
-              {/* Received Today */}
-              <div className="bg-blue-50 border border-blue-200 p-4 rounded-xl">
-                <span className="text-[11px] font-bold text-blue-600 uppercase tracking-wider block">Received Today</span>
-                <div className="text-2xl font-black text-blue-900 mt-1">{metrics?.requestsReceivedToday ?? 0}</div>
-                <span className="text-[11px] text-blue-600 font-semibold mt-1 block">New citizen enquiries</span>
-              </div>
-
-              {/* Completed Today */}
-              <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-xl">
-                <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider block">Completed Today</span>
-                <div className="text-2xl font-black text-emerald-900 mt-1">{metrics?.requestsCompletedToday ?? 0}</div>
-                <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">Delivered on report date</span>
-              </div>
-
-              {/* Pending End */}
-              <div className="bg-amber-50 border border-amber-200 p-4 rounded-xl">
-                <span className="text-[11px] font-bold text-amber-700 uppercase tracking-wider block">Pending Requests</span>
-                <div className="text-2xl font-black text-amber-900 mt-1">{metrics?.requestsPendingEnd ?? 0}</div>
-                <span className="text-[11px] text-amber-700 font-semibold mt-1 block">Awaiting completion</span>
-              </div>
-
-              {/* Overdue */}
-              <div className={`p-4 rounded-xl border ${
-                (metrics?.overdueRequestsCount || 0) > 0
-                  ? "bg-red-50 border-red-300 text-red-900"
-                  : "bg-gray-50 border-gray-200 text-gray-700"
-              }`}>
-                <span className="text-[11px] font-bold uppercase tracking-wider block">Overdue Tasks</span>
-                <div className="text-2xl font-black mt-1">{metrics?.overdueRequestsCount ?? 0}</div>
-                <span className="text-[11px] font-semibold mt-1 block">Exceeded target deadline</span>
-              </div>
-
-              {/* Today's Collections */}
-              <div className="bg-indigo-50 border border-indigo-200 p-4 rounded-xl">
-                <span className="text-[11px] font-bold text-indigo-600 uppercase tracking-wider block">Collected Today</span>
-                <div className="text-2xl font-black text-indigo-900 mt-1">
-                  ₹{(metrics?.totalPaymentAmountToday ?? 0).toLocaleString("en-IN")}
+            {/* Quick Schedule Status Box */}
+            <div className="lg:col-span-4 bg-slate-50 p-5 rounded-xl border border-gray-200 flex flex-col justify-between text-xs text-gray-600 space-y-4">
+              <div className="space-y-3">
+                <div className="font-bold text-xs text-gray-800 uppercase tracking-wider pb-2 border-b border-gray-200 flex items-center justify-between">
+                  <span>Schedule Status</span>
+                  <span
+                    className={`font-bold px-2 py-0.5 rounded text-[11px] ${
+                      settings?.lastRunStatus === "Accepted by Gmail API" || settings?.lastRunStatus === "Success" || settings?.lastRunStatus === "Manual Sent"
+                        ? "bg-green-100 text-green-800"
+                        : settings?.lastRunStatus === "Config Missing"
+                        ? "bg-amber-100 text-amber-800"
+                        : settings?.lastRunStatus === "Failed"
+                        ? "bg-red-100 text-red-800"
+                        : "bg-gray-200 text-gray-700"
+                    }`}
+                  >
+                    {settings?.lastRunStatus || "Ready to Send"}
+                  </span>
                 </div>
-                <span className="text-[11px] text-indigo-600 font-semibold mt-1 block">
-                  {metrics?.paymentsReceivedTodayCount ?? 0} payments received
-                </span>
+                <div className="flex justify-between items-center">
+                  <span>Last Reported Date:</span>
+                  <span className="font-semibold text-gray-900">{settings?.lastRunDate ? formatDateDMY(settings.lastRunDate) : "Today"}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span>Next Run (IST):</span>
+                  <span className="font-semibold text-blue-700">
+                    {settings?.autoEnabled ? nextScheduled?.nextRunFormatted : "Disabled"}
+                  </span>
+                </div>
               </div>
-            </div>
 
-            {/* Financial Overview Banner */}
-            <div className="mt-5 p-4 bg-slate-900 text-white rounded-xl flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <span className="text-xs text-slate-400 block">Total Outstanding Udhar / Balance:</span>
-                <span className="text-xl font-black text-orange-400">
-                  ₹{(metrics?.totalOutstandingAmount ?? 0).toLocaleString("en-IN")}
-                </span>
-                <span className="text-xs text-slate-300 ml-2">
-                  across {metrics?.requestsWithOutstandingBalanceCount ?? 0} requests
-                </span>
-              </div>
-              <div className="text-right text-xs text-slate-300 space-y-1">
-                <div>Total Billed: <strong className="text-white">₹{(metrics?.totalHistoricalBilled ?? 0).toLocaleString("en-IN")}</strong></div>
-                <div>Total Collected: <strong className="text-white">₹{(metrics?.totalHistoricalCollected ?? 0).toLocaleString("en-IN")}</strong></div>
+              <div className="pt-3 border-t border-gray-200/80 flex gap-2">
+                <button
+                  type="button"
+                  onClick={isGmailActive ? handleSendGmailTestEmail : handleSendTestEmail}
+                  disabled={isSendingTest || isSendingGmailTest}
+                  className="flex-1 py-2 px-2 bg-white border border-gray-300 hover:bg-gray-100 rounded-lg font-semibold text-gray-700 text-xs flex items-center justify-center gap-1 transition-all cursor-pointer"
+                >
+                  <Mail className="w-3.5 h-3.5 text-gray-500" />
+                  <span>Test Email</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDownloadPDF(selectedDate)}
+                  className="flex-1 py-2 px-2 bg-white border border-gray-300 hover:bg-gray-100 rounded-lg font-semibold text-gray-700 text-xs flex items-center justify-center gap-1 transition-all cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5 text-gray-500" />
+                  <span>Get PDF</span>
+                </button>
               </div>
             </div>
           </div>
-        </div>
+        </form>
       </div>
 
       {/* Request Status Breakdown Table */}
