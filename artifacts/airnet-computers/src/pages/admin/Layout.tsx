@@ -4,6 +4,7 @@ import { formatDateDMY } from "../../lib/dateUtils";
 import { 
   Settings, 
   LogOut, 
+  ChevronDown,
   ChevronRight, 
   ShieldCheck, 
   Menu, 
@@ -17,6 +18,7 @@ import {
   Briefcase,
   Bell,
   FileSpreadsheet,
+  FileText,
   BarChart3,
   CalendarClock,
   Database,
@@ -58,6 +60,27 @@ export default function AdminLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [location, setLocation] = useLocation();
   const [currentDateTime, setCurrentDateTime] = useState(new Date());
+
+  const isServicesRoute =
+    location === "/admin/services" ||
+    location === "/admin/government-services" ||
+    location === "/admin/services-gov";
+
+  const isRecordsDataRoute =
+    location === "/admin/records" ||
+    location === "/admin/data" ||
+    location === "/admin/documents";
+
+  const [servicesOpen, setServicesOpen] = useState<boolean>(isServicesRoute);
+  const [recordsDataOpen, setRecordsDataOpen] = useState<boolean>(isRecordsDataRoute);
+
+  useEffect(() => {
+    if (isServicesRoute) setServicesOpen(true);
+  }, [isServicesRoute]);
+
+  useEffect(() => {
+    if (isRecordsDataRoute) setRecordsDataOpen(true);
+  }, [isRecordsDataRoute]);
 
   // Real-time live date and time ticker (updates every second)
   useEffect(() => {
@@ -171,7 +194,89 @@ export default function AdminLayout() {
               <span>Dashboard</span>
             </Link>
 
-            {/* Pathway - Live Floating Desktop Dossier */}
+            {/* 2. Enquiry List */}
+            <Link
+              href="/admin/enquiries"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`block px-3.5 py-2 rounded-xl transition-colors flex items-center gap-2.5 ${
+                location === "/admin/enquiries" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-gray-200"
+              }`}
+            >
+              <ClipboardList className="w-4 h-4 text-amber-400 shrink-0" />
+              <span>Enquiry List</span>
+            </Link>
+
+            {/* 3. Application Tracker */}
+            <Link
+              href="/admin/tracker"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`block px-3.5 py-2 rounded-xl transition-colors flex items-center justify-between ${
+                location === "/admin/tracker" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-gray-200"
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <Activity className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>Application Tracker</span>
+              </div>
+              <span className="text-[10px] bg-blue-500 text-white font-bold px-1.5 py-0.5 rounded uppercase tracking-wide">Live</span>
+            </Link>
+
+            {/* 4. Services (Expandable Parent Dropdown) */}
+            <div>
+              <button
+                type="button"
+                aria-expanded={servicesOpen}
+                onClick={() => setServicesOpen((prev) => !prev)}
+                className={`w-full px-3.5 py-2 rounded-xl transition-colors flex items-center justify-between cursor-pointer ${
+                  isServicesRoute
+                    ? "bg-[#1d4ed8]/80 text-white font-semibold ring-1 ring-blue-400/40"
+                    : "hover:bg-[#1a4473] text-gray-200"
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <Briefcase className="w-4 h-4 text-purple-400 shrink-0" />
+                  <span>Services</span>
+                </div>
+                {servicesOpen ? (
+                  <ChevronDown className="w-4 h-4 text-white/80 shrink-0" />
+                ) : (
+                  <ChevronRight className="w-4 h-4 text-white/60 shrink-0" />
+                )}
+              </button>
+
+              {servicesOpen && (
+                <div className="ml-4 pl-2.5 mt-1 space-y-1 border-l border-[#1e4b75]">
+                  <Link
+                    href="/admin/services"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`block px-3 py-1.5 rounded-lg text-sm transition-colors flex items-center gap-2.5 ${
+                      location === "/admin/services" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-gray-200"
+                    }`}
+                  >
+                    <Briefcase className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                    <span>Manage Services</span>
+                  </Link>
+
+                  <Link
+                    href="/admin/government-services"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`block px-3 py-1.5 rounded-lg text-sm transition-colors flex items-center justify-between ${
+                      location === "/admin/government-services" || location === "/admin/services-gov"
+                        ? "bg-[#2563eb] text-white font-semibold"
+                        : "hover:bg-[#1a4473] text-gray-200"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Landmark className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>Government Services</span>
+                    </div>
+                    <span className="text-[10px] bg-emerald-500 text-white font-bold px-1.5 py-0.5 rounded uppercase tracking-wide">Gov</span>
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            {/* 5. Pathway */}
             <Link
               href="/admin/pathway"
               onClick={() => setMobileMenuOpen(false)}
@@ -188,163 +293,146 @@ export default function AdminLayout() {
               </span>
             </Link>
 
-            {/* 2. My Enquiry List */}
+            {/* 6. Notifications */}
             <Link
-              href="/admin/enquiries"
+              href="/admin/notifications"
               onClick={() => setMobileMenuOpen(false)}
-              className={`block px-3.5 py-2 rounded-xl transition-colors flex items-center gap-2.5 ${
-                location === "/admin/enquiries" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-gray-200"
+              className={`block px-3.5 py-2 rounded-xl transition-colors flex items-center justify-between ${
+                location === "/admin/notifications" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-gray-200"
               }`}
             >
-              <ClipboardList className="w-4 h-4 text-amber-400 shrink-0" />
-              <span>My Enquiry List</span>
+              <div className="flex items-center gap-2.5">
+                <Bell className="w-4 h-4 text-yellow-400 shrink-0" />
+                <span>Notifications</span>
+              </div>
+              <span className="text-[10px] bg-emerald-500 text-white font-bold px-1.5 py-0.5 rounded uppercase tracking-wide">Alerts</span>
             </Link>
 
-          {/* 3. Application Tracker */}
-          <Link
-            href="/admin/tracker"
-            onClick={() => setMobileMenuOpen(false)}
-            className={`block px-3.5 py-2 rounded-xl transition-colors flex items-center justify-between ${
-              location === "/admin/tracker" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-gray-200"
-            }`}
-          >
-            <div className="flex items-center gap-2.5">
-              <Activity className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>Application Tracker</span>
+            {/* 7. Records & Data (Expandable Parent Dropdown) */}
+            <div>
+              <button
+                type="button"
+                aria-expanded={recordsDataOpen}
+                onClick={() => setRecordsDataOpen((prev) => !prev)}
+                className={`w-full px-3.5 py-2 rounded-xl transition-colors flex items-center justify-between cursor-pointer ${
+                  isRecordsDataRoute
+                    ? "bg-[#1d4ed8]/80 text-white font-semibold ring-1 ring-blue-400/40"
+                    : "hover:bg-[#1a4473] text-gray-200"
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <Database className="w-4 h-4 text-teal-400 shrink-0" />
+                  <span>Records & Data</span>
+                </div>
+                {recordsDataOpen ? (
+                  <ChevronDown className="w-4 h-4 text-white/80 shrink-0" />
+                ) : (
+                  <ChevronRight className="w-4 h-4 text-white/60 shrink-0" />
+                )}
+              </button>
+
+              {recordsDataOpen && (
+                <div className="ml-4 pl-2.5 mt-1 space-y-1 border-l border-[#1e4b75]">
+                  <Link
+                    href="/admin/records"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`block px-3 py-1.5 rounded-lg text-sm transition-colors flex items-center gap-2.5 ${
+                      location === "/admin/records" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-gray-200"
+                    }`}
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+                    <span>Records</span>
+                  </Link>
+
+                  <Link
+                    href="/admin/data"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`block px-3 py-1.5 rounded-lg text-sm transition-colors flex items-center justify-between ${
+                      location === "/admin/data" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-gray-200"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Database className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                      <span>Data</span>
+                    </div>
+                    <span className="text-[10px] bg-cyan-600/80 text-white font-bold px-1.5 py-0.5 rounded uppercase tracking-wide">
+                      DB
+                    </span>
+                  </Link>
+
+                  <Link
+                    href="/admin/documents"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`block px-3 py-1.5 rounded-lg text-sm transition-colors flex items-center justify-between ${
+                      location === "/admin/documents" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-gray-200"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <FolderArchive className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>Documents</span>
+                    </div>
+                    <span className="text-[10px] bg-indigo-500 text-white font-bold px-1.5 py-0.5 rounded uppercase tracking-wide">Drive</span>
+                  </Link>
+                </div>
+              )}
             </div>
-            <span className="text-[10px] bg-blue-500 text-white font-bold px-1.5 py-0.5 rounded uppercase tracking-wide">Live</span>
-          </Link>
 
-          {/* 4. Manage Services */}
-          <Link
-            href="/admin/services"
-            onClick={() => setMobileMenuOpen(false)}
-            className={`block px-3.5 py-2 rounded-xl transition-colors flex items-center gap-2.5 ${
-              location === "/admin/services" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-gray-200"
-            }`}
-          >
-            <Briefcase className="w-4 h-4 text-purple-400 shrink-0" />
-            <span>Manage Services</span>
-          </Link>
+            {/* 8. Daily Reports */}
+            <Link
+              href="/admin/daily-reports"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`block px-3.5 py-2 rounded-xl transition-colors flex items-center justify-between ${
+                location === "/admin/daily-reports" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-gray-200"
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <FileText className="w-4 h-4 text-cyan-400 shrink-0" />
+                <span>Daily Reports</span>
+              </div>
+              <span className="text-[10px] bg-cyan-500 text-white font-bold px-1.5 py-0.5 rounded uppercase tracking-wide">Daily</span>
+            </Link>
 
-          {/* 4b. Government Services */}
-          <Link
-            href="/admin/government-services"
-            onClick={() => setMobileMenuOpen(false)}
-            className={`block px-3.5 py-2 rounded-xl transition-colors flex items-center justify-between ${
-              location === "/admin/government-services" || location === "/admin/services-gov"
-                ? "bg-[#2563eb] text-white font-semibold"
-                : "hover:bg-[#1a4473] text-gray-200"
-            }`}
-          >
-            <div className="flex items-center gap-2.5">
-              <Landmark className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>Government Services</span>
-            </div>
-            <span className="text-[10px] bg-emerald-500 text-white font-bold px-1.5 py-0.5 rounded uppercase tracking-wide">Gov</span>
-          </Link>
+            {/* 9. Remainder */}
+            <Link
+              href="/admin/daily-reports"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`block px-3.5 py-2 rounded-xl transition-colors flex items-center justify-between ${
+                location === "/admin/daily-reports" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-blue-100"
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <CalendarClock className="w-4 h-4 text-pink-400 shrink-0" />
+                <span>Remainder</span>
+              </div>
+            </Link>
 
-          {/* 5. Notifications */}
-          <Link
-            href="/admin/notifications"
-            onClick={() => setMobileMenuOpen(false)}
-            className={`block px-3.5 py-2 rounded-xl transition-colors flex items-center justify-between ${
-              location === "/admin/notifications" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-gray-200"
-            }`}
-          >
-            <div className="flex items-center gap-2.5">
-              <Bell className="w-4 h-4 text-yellow-400 shrink-0" />
-              <span>Notifications</span>
-            </div>
-            <span className="text-[10px] bg-emerald-500 text-white font-bold px-1.5 py-0.5 rounded uppercase tracking-wide">Alerts</span>
-          </Link>
+            {/* 10. Backup */}
+            <Link
+              href="/admin/backup"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`block px-3.5 py-2 rounded-xl transition-colors flex items-center justify-between ${
+                location === "/admin/backup" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-orange-200"
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <DatabaseBackup className="w-4 h-4 text-amber-400 shrink-0" />
+                <span>Backup</span>
+              </div>
+              <span className="text-[10px] bg-amber-500 text-white font-bold px-1.5 py-0.5 rounded uppercase tracking-wide">Backup</span>
+            </Link>
 
-          {/* 6. Record */}
-          <Link
-            href="/admin/records"
-            onClick={() => setMobileMenuOpen(false)}
-            className={`block px-3.5 py-2 rounded-xl transition-colors flex items-center gap-2.5 ${
-              location === "/admin/records" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-gray-200"
-            }`}
-          >
-            <FileSpreadsheet className="w-4 h-4 text-teal-400 shrink-0" />
-            <span>Record</span>
-          </Link>
-
-          {/* 6b. Data (Centralised Customer Database) */}
-          <Link
-            href="/admin/data"
-            onClick={() => setMobileMenuOpen(false)}
-            className={`block px-3.5 py-2 rounded-xl transition-colors flex items-center justify-between ${
-              location === "/admin/data" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-gray-200"
-            }`}
-          >
-            <div className="flex items-center gap-2.5">
-              <Database className="w-4 h-4 text-cyan-400 shrink-0" />
-              <span>Data</span>
-            </div>
-            <span className="text-[10px] bg-cyan-600/80 text-white font-bold px-1.5 py-0.5 rounded uppercase tracking-wide">
-              DB
-            </span>
-          </Link>
-
-          {/* 7. Documents (Google Drive Integration) */}
-          <Link
-            href="/admin/documents"
-            onClick={() => setMobileMenuOpen(false)}
-            className={`block px-3.5 py-2 rounded-xl transition-colors flex items-center justify-between ${
-              location === "/admin/documents" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-gray-200"
-            }`}
-          >
-            <div className="flex items-center gap-2.5">
-              <FolderArchive className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>Documents</span>
-            </div>
-            <span className="text-[10px] bg-indigo-500 text-white font-bold px-1.5 py-0.5 rounded uppercase tracking-wide">Drive</span>
-          </Link>
-
-          {/* 8. Reports */}
-          <Link
-            href="/admin/reports"
-            onClick={() => setMobileMenuOpen(false)}
-            className={`block px-3.5 py-2 rounded-xl transition-colors flex items-center gap-2.5 ${
-              location === "/admin/reports" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-gray-200"
-            }`}
-          >
-            <BarChart3 className="w-4 h-4 text-cyan-400 shrink-0" />
-            <span>Reports</span>
-          </Link>
-
-          {/* 9. Reminder (Renamed from Reminders & Daily Reports) */}
-          <Link
-            href="/admin/daily-reports"
-            onClick={() => setMobileMenuOpen(false)}
-            className={`block px-3.5 py-2 rounded-xl transition-colors flex items-center justify-between ${
-              location === "/admin/daily-reports" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-blue-100"
-            }`}
-          >
-            <div className="flex items-center gap-2.5">
-              <CalendarClock className="w-4 h-4 text-pink-400 shrink-0" />
-              <span>Reminder</span>
-            </div>
-            <span className="text-[10px] bg-cyan-500 text-white font-bold px-1.5 py-0.5 rounded uppercase tracking-wide">Daily</span>
-          </Link>
-
-          {/* 10. Backup (Renamed from Data Backup & Management) */}
-          <Link
-            href="/admin/backup"
-            onClick={() => setMobileMenuOpen(false)}
-            className={`block px-3.5 py-2 rounded-xl transition-colors flex items-center justify-between ${
-              location === "/admin/backup" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-orange-200"
-            }`}
-          >
-            <div className="flex items-center gap-2.5">
-              <DatabaseBackup className="w-4 h-4 text-amber-400 shrink-0" />
-              <span>Backup</span>
-            </div>
-            <span className="text-[10px] bg-amber-500 text-white font-bold px-1.5 py-0.5 rounded uppercase tracking-wide">Backup</span>
-          </Link>
-        </nav>
+            {/* Financial Reports (/admin/reports) */}
+            <Link
+              href="/admin/reports"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`block px-3.5 py-2 rounded-xl transition-colors flex items-center gap-2.5 ${
+                location === "/admin/reports" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-gray-200"
+              }`}
+            >
+              <BarChart3 className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span>Reports</span>
+            </Link>
+          </nav>
 
         {/* Non-sticky Bottom Profile Section with Logo, Settings, and Logout */}
         <div className="mt-auto p-3 border-t border-[#1e4b75] bg-[#022349]/95">
