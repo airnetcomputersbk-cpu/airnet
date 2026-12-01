@@ -18,7 +18,6 @@ import {
   Briefcase,
   Bell,
   FileSpreadsheet,
-  FileText,
   BarChart3,
   CalendarClock,
   Database,
@@ -377,22 +376,7 @@ export default function AdminLayout() {
               )}
             </div>
 
-            {/* 8. Daily Reports */}
-            <Link
-              href="/admin/daily-reports"
-              onClick={() => setMobileMenuOpen(false)}
-              className={`block px-3.5 py-2 rounded-xl transition-colors flex items-center justify-between ${
-                location === "/admin/daily-reports" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-gray-200"
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <FileText className="w-4 h-4 text-cyan-400 shrink-0" />
-                <span>Daily Reports</span>
-              </div>
-              <span className="text-[10px] bg-cyan-500 text-white font-bold px-1.5 py-0.5 rounded uppercase tracking-wide">Daily</span>
-            </Link>
-
-            {/* 9. Remainder */}
+            {/* 8. Remainder */}
             <Link
               href="/admin/daily-reports"
               onClick={() => setMobileMenuOpen(false)}
@@ -404,6 +388,19 @@ export default function AdminLayout() {
                 <CalendarClock className="w-4 h-4 text-pink-400 shrink-0" />
                 <span>Remainder</span>
               </div>
+              <span className="text-[10px] bg-cyan-500 text-white font-bold px-1.5 py-0.5 rounded uppercase tracking-wide">Daily</span>
+            </Link>
+
+            {/* 9. Reports */}
+            <Link
+              href="/admin/reports"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`block px-3.5 py-2 rounded-xl transition-colors flex items-center gap-2.5 ${
+                location === "/admin/reports" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-gray-200"
+              }`}
+            >
+              <BarChart3 className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span>Reports</span>
             </Link>
 
             {/* 10. Backup */}
@@ -419,18 +416,6 @@ export default function AdminLayout() {
                 <span>Backup</span>
               </div>
               <span className="text-[10px] bg-amber-500 text-white font-bold px-1.5 py-0.5 rounded uppercase tracking-wide">Backup</span>
-            </Link>
-
-            {/* Financial Reports (/admin/reports) */}
-            <Link
-              href="/admin/reports"
-              onClick={() => setMobileMenuOpen(false)}
-              className={`block px-3.5 py-2 rounded-xl transition-colors flex items-center gap-2.5 ${
-                location === "/admin/reports" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-gray-200"
-              }`}
-            >
-              <BarChart3 className="w-4 h-4 text-cyan-400 shrink-0" />
-              <span>Reports</span>
             </Link>
           </nav>
 
