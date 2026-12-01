@@ -65,21 +65,20 @@ export default function AdminLayout() {
     location === "/admin/government-services" ||
     location === "/admin/services-gov";
 
-  const isRecordsDataRoute =
+  const isRecordsRoute =
     location === "/admin/records" ||
-    location === "/admin/data" ||
     location === "/admin/documents";
 
   const [servicesOpen, setServicesOpen] = useState<boolean>(isServicesRoute);
-  const [recordsDataOpen, setRecordsDataOpen] = useState<boolean>(isRecordsDataRoute);
+  const [recordsOpen, setRecordsOpen] = useState<boolean>(isRecordsRoute);
 
   useEffect(() => {
     if (isServicesRoute) setServicesOpen(true);
   }, [isServicesRoute]);
 
   useEffect(() => {
-    if (isRecordsDataRoute) setRecordsDataOpen(true);
-  }, [isRecordsDataRoute]);
+    if (isRecordsRoute) setRecordsOpen(true);
+  }, [isRecordsRoute]);
 
   // Real-time live date and time ticker (updates every second)
   useEffect(() => {
@@ -307,30 +306,30 @@ export default function AdminLayout() {
               <span className="text-[10px] bg-emerald-500 text-white font-bold px-1.5 py-0.5 rounded uppercase tracking-wide">Alerts</span>
             </Link>
 
-            {/* 7. Records & Data (Expandable Parent Dropdown) */}
+            {/* 7. Records (Expandable Parent Dropdown) */}
             <div>
               <button
                 type="button"
-                aria-expanded={recordsDataOpen}
-                onClick={() => setRecordsDataOpen((prev) => !prev)}
+                aria-expanded={recordsOpen}
+                onClick={() => setRecordsOpen((prev) => !prev)}
                 className={`w-full px-3.5 py-2 rounded-xl transition-colors flex items-center justify-between cursor-pointer ${
-                  isRecordsDataRoute
+                  isRecordsRoute
                     ? "bg-[#1d4ed8]/80 text-white font-semibold ring-1 ring-blue-400/40"
                     : "hover:bg-[#1a4473] text-gray-200"
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <Database className="w-4 h-4 text-teal-400 shrink-0" />
-                  <span>Records & Data</span>
+                  <FileSpreadsheet className="w-4 h-4 text-teal-400 shrink-0" />
+                  <span>Records</span>
                 </div>
-                {recordsDataOpen ? (
+                {recordsOpen ? (
                   <ChevronDown className="w-4 h-4 text-white/80 shrink-0" />
                 ) : (
                   <ChevronRight className="w-4 h-4 text-white/60 shrink-0" />
                 )}
               </button>
 
-              {recordsDataOpen && (
+              {recordsOpen && (
                 <div className="ml-4 pl-2.5 mt-1 space-y-1 border-l border-[#1e4b75]">
                   <Link
                     href="/admin/records"
@@ -341,22 +340,6 @@ export default function AdminLayout() {
                   >
                     <FileSpreadsheet className="w-3.5 h-3.5 text-teal-400 shrink-0" />
                     <span>Records</span>
-                  </Link>
-
-                  <Link
-                    href="/admin/data"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`block px-3 py-1.5 rounded-lg text-sm transition-colors flex items-center justify-between ${
-                      location === "/admin/data" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-gray-200"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <Database className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                      <span>Data</span>
-                    </div>
-                    <span className="text-[10px] bg-cyan-600/80 text-white font-bold px-1.5 py-0.5 rounded uppercase tracking-wide">
-                      DB
-                    </span>
                   </Link>
 
                   <Link
@@ -375,6 +358,23 @@ export default function AdminLayout() {
                 </div>
               )}
             </div>
+
+            {/* 8. Data (Centralised Customer Database) */}
+            <Link
+              href="/admin/data"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`block px-3.5 py-2 rounded-xl transition-colors flex items-center justify-between ${
+                location === "/admin/data" ? "bg-[#2563eb] text-white font-semibold" : "hover:bg-[#1a4473] text-gray-200"
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <Database className="w-4 h-4 text-cyan-400 shrink-0" />
+                <span>Data</span>
+              </div>
+              <span className="text-[10px] bg-cyan-600/80 text-white font-bold px-1.5 py-0.5 rounded uppercase tracking-wide">
+                DB
+              </span>
+            </Link>
 
             {/* 8. Remainder */}
             <Link
