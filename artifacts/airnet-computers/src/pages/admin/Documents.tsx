@@ -1750,6 +1750,7 @@ export default function Documents() {
                 <input
                   type="text"
                   required
+                  placeholder="Enter customer full name"
                   value={editForm.customerName}
                   onChange={(e) => setEditForm({ ...editForm, customerName: e.target.value })}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -1762,6 +1763,7 @@ export default function Documents() {
                 <input
                   type="text"
                   required
+                  placeholder="Enter service name"
                   value={editForm.serviceName}
                   onChange={(e) => setEditForm({ ...editForm, serviceName: e.target.value })}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"

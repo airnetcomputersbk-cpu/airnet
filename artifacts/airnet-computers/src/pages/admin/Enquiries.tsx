@@ -1041,15 +1041,15 @@ export default function Enquiries() {
               <div className="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 custom-scrollbar">
                 <div>
                   <label className="block text-sm text-gray-700 mb-1">Customer Name</label>
-                  <input required type="text" value={editingEnquiry.customerName} onChange={(e) => setEditingEnquiry({...editingEnquiry, customerName: e.target.value})} className="w-full border rounded-lg p-2 focus:ring-[#2563eb]" />
+                  <input required type="text" placeholder="Enter customer full name" value={editingEnquiry.customerName} onChange={(e) => setEditingEnquiry({...editingEnquiry, customerName: e.target.value})} className="w-full border rounded-lg p-2 focus:ring-[#2563eb]" />
                 </div>
                 <div>
                   <label className="block text-sm text-gray-700 mb-1">Mobile Number</label>
-                  <input required type="tel" value={editingEnquiry.mobileNumber} onChange={(e) => setEditingEnquiry({...editingEnquiry, mobileNumber: e.target.value})} className="w-full border rounded-lg p-2 focus:ring-[#2563eb]" />
+                  <input required type="tel" placeholder="e.g. 9876543210" value={editingEnquiry.mobileNumber} onChange={(e) => setEditingEnquiry({...editingEnquiry, mobileNumber: e.target.value})} className="w-full border rounded-lg p-2 focus:ring-[#2563eb]" />
                 </div>
                 <div>
                   <label className="block text-sm text-gray-700 mb-1">Notes / References</label>
-                  <textarea rows={4} value={editingEnquiry.notes} onChange={(e) => setEditingEnquiry({...editingEnquiry, notes: e.target.value})} className="w-full border rounded-lg p-2 focus:ring-[#2563eb]" />
+                  <textarea rows={4} placeholder="Enter enquiry notes or references..." value={editingEnquiry.notes} onChange={(e) => setEditingEnquiry({...editingEnquiry, notes: e.target.value})} className="w-full border rounded-lg p-2 focus:ring-[#2563eb]" />
                 </div>
               </div>
 

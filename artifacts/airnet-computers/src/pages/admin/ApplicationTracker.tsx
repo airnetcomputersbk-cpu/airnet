@@ -209,10 +209,9 @@ export default function ApplicationTracker() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // Available services & existing customers for quick selection
+  // Available services for quick selection
   const [servicesList, setServicesList] = useState<string[]>([]);
   const [govServices, setGovServices] = useState<GovServiceItem[]>([]);
-  const [recentCustomers, setRecentCustomers] = useState<Array<{ customerId: string; customerName: string; mobileNumber: string }>>([]);
   const [isCustomService, setIsCustomService] = useState(false);
   const [customServiceName, setCustomServiceName] = useState("");
   const [manualApplyUrl, setManualApplyUrl] = useState(false);
@@ -278,9 +277,8 @@ export default function ApplicationTracker() {
 
   const fetchMetadata = async () => {
     try {
-      const [govServicesRes, enquiriesRes, infoRes] = await Promise.all([
+      const [govServicesRes, infoRes] = await Promise.all([
         fetch("/api/government-services"),
-        fetch("/api/admin/enquiries"),
         fetch("/api/business-info"),
       ]);
       if (govServicesRes.ok) {
@@ -293,20 +291,6 @@ export default function ApplicationTracker() {
         if (info.helpline || info.mobileNumber) {
           setHelplinePhone(info.helpline || info.mobileNumber);
         }
-      }
-      if (enquiriesRes.ok) {
-        const eData = await enquiriesRes.json();
-        const map = new Map<string, { customerId: string; customerName: string; mobileNumber: string }>();
-        eData.forEach((e: any) => {
-          if (e.customerId && !map.has(e.customerId)) {
-            map.set(e.customerId, {
-              customerId: e.customerId,
-              customerName: e.customerName,
-              mobileNumber: e.mobileNumber
-            });
-          }
-        });
-        setRecentCustomers(Array.from(map.values()).slice(0, 20));
       }
     } catch (err) {
       console.error("Failed to load metadata:", err);
@@ -351,7 +335,7 @@ export default function ApplicationTracker() {
       password: "",
       priority: "Normal",
       targetDate: getTodayDateString(),
-      assignedStaff: "Airnet Desk",
+      assignedStaff: "",
       paymentType: "Cash",
       amountCharged: "",
       amountPaid: "",
@@ -365,39 +349,6 @@ export default function ApplicationTracker() {
     setSelectedTemplate("Standard Service (5 Steps)");
     setShowTaskPassword(false);
     setShowAddModal(true);
-  };
-
-  const handleSelectExistingCustomer = async (c: { customerId: string; customerName: string; mobileNumber: string }) => {
-    setFormData(prev => ({
-      ...prev,
-      customerId: c.customerId,
-      customerName: c.customerName,
-      mobileNumber: c.mobileNumber
-    }));
-
-    try {
-      const res = await fetch(`/api/admin/data?search=${encodeURIComponent(c.customerId)}`);
-      if (res.ok) {
-        const json = await res.json();
-        const found = json.records?.find((r: any) => r.customerId === c.customerId) || json.records?.[0];
-        if (found) {
-          const detRes = await fetch(`/api/admin/data/${found.id}`);
-          if (detRes.ok) {
-            const detail = await detRes.json();
-            setFormData(prev => ({
-              ...prev,
-              aadhaarNumber: prev.aadhaarNumber || detail.aadhaarNumber || "",
-              emailId: prev.emailId || detail.emailId || "",
-              username: prev.username || detail.username || "",
-              password: prev.password || detail.password || "",
-              applicationNumber: prev.applicationNumber || detail.acknowledgementNumber || "",
-            }));
-          }
-        }
-      }
-    } catch (e) {
-      console.warn("Could not autofill customer data:", e);
-    }
   };
 
   const handleCreateTask = async (e: React.FormEvent) => {
@@ -1491,30 +1442,6 @@ Thank you for choosing Airnet Computers!`;
                 </button>
               </div>
 
-              {/* Quick autofill from existing customers */}
-              {recentCustomers.length > 0 && (
-                <div>
-                  <label className="text-xs font-semibold text-gray-500 block mb-1">
-                    Or pick an existing customer:
-                  </label>
-                  <select
-                    onChange={(e) => {
-                      const found = recentCustomers.find(c => c.customerId === e.target.value);
-                      if (found) handleSelectExistingCustomer(found);
-                    }}
-                    defaultValue=""
-                    className="w-full text-xs border border-gray-200 rounded-lg p-2 bg-gray-50 text-gray-700"
-                  >
-                    <option value="" disabled>-- Select Existing Customer --</option>
-                    {recentCustomers.map(c => (
-                      <option key={c.customerId} value={c.customerId}>
-                        {c.customerId} - {c.customerName} ({c.mobileNumber})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
               {/* Customer Name & Mobile */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -2041,6 +1968,7 @@ Thank you for choosing Airnet Computers!`;
                   <label className="text-xs font-semibold text-gray-600 block mb-1">Customer ID</label>
                   <input
                     type="text"
+                    placeholder="e.g. AN-10001"
                     value={editingTask.customerId}
                     onChange={(e) => setEditingTask({ ...editingTask, customerId: e.target.value })}
                     className="w-full p-2 text-sm border border-gray-200 rounded-lg font-mono font-bold"
@@ -2066,6 +1994,7 @@ Thank you for choosing Airnet Computers!`;
                 <label className="text-xs font-semibold text-gray-600 block mb-1">Customer Name</label>
                 <input
                   type="text"
+                  placeholder="Enter customer full name"
                   value={editingTask.customerName}
                   onChange={(e) => setEditingTask({ ...editingTask, customerName: e.target.value })}
                   className="w-full p-2 text-sm border border-gray-200 rounded-lg"
@@ -2077,6 +2006,7 @@ Thank you for choosing Airnet Computers!`;
                   <label className="text-xs font-semibold text-gray-600 block mb-1">Mobile Number</label>
                   <input
                     type="tel"
+                    placeholder="e.g. 9876543210"
                     value={editingTask.mobileNumber}
                     onChange={(e) => setEditingTask({ ...editingTask, mobileNumber: e.target.value })}
                     className="w-full p-2 text-sm border border-gray-200 rounded-lg"
@@ -2100,6 +2030,7 @@ Thank you for choosing Airnet Computers!`;
                 <label className="text-xs font-semibold text-gray-600 block mb-1">Service Name</label>
                 <input
                   type="text"
+                  placeholder="Enter service / task name"
                   value={editingTask.serviceName}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -2164,6 +2095,7 @@ Thank you for choosing Airnet Computers!`;
                   <label className="text-xs font-semibold text-gray-600 block mb-1">Application / Ack No.</label>
                   <input
                     type="text"
+                    placeholder="e.g. ACK-2026-90412"
                     value={editingTask.applicationNumber || ""}
                     onChange={(e) => setEditingTask({ ...editingTask, applicationNumber: e.target.value })}
                     className="w-full p-2 text-sm border border-gray-200 rounded-lg font-mono"
@@ -2217,6 +2149,7 @@ Thank you for choosing Airnet Computers!`;
                     <input
                       type="number"
                       min="0"
+                      placeholder="0"
                       value={editingTask.amountCharged ?? ((editingTask.amountPaid ?? 0) + (editingTask.amountPending ?? 0))}
                       onChange={(e) => {
                         const charged = Number(e.target.value) || 0;
@@ -2233,6 +2166,7 @@ Thank you for choosing Airnet Computers!`;
                     <input
                       type="number"
                       min="0"
+                      placeholder="0"
                       value={editingTask.amountPaid ?? 0}
                       onChange={(e) => {
                         const paid = Number(e.target.value) || 0;
@@ -2279,6 +2213,7 @@ Thank you for choosing Airnet Computers!`;
                 <label className="text-xs font-semibold text-gray-600 block mb-1">Notes</label>
                 <textarea
                   rows={2}
+                  placeholder="Enter notes or status remarks..."
                   value={editingTask.notes || ""}
                   onChange={(e) => setEditingTask({ ...editingTask, notes: e.target.value })}
                   className="w-full p-2 text-sm border border-gray-200 rounded-lg"

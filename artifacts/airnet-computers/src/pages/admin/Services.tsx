@@ -426,6 +426,7 @@ export default function Services() {
                 <input
                   type="text"
                   required
+                  placeholder="e.g. Passport Registration"
                   value={editingService.title || ""}
                   onChange={(e) => setEditingService({ ...editingService, title: e.target.value })}
                   className="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none font-semibold text-gray-900"

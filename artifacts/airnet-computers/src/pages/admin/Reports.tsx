@@ -735,6 +735,7 @@ export default function Reports() {
               </label>
               <input
                 type="month"
+                placeholder="Select month"
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(e.target.value)}
                 className="px-3 py-1.5 border border-gray-300 rounded-lg text-xs font-bold text-gray-800 bg-white shadow-sm focus:ring-2 focus:ring-[#2563eb] outline-none"

@@ -1074,6 +1074,7 @@ export default function Records() {
                   <input 
                     required 
                     type="text" 
+                    placeholder="Enter customer full name"
                     value={editingRecord.customerName} 
                     onChange={(e) => setEditingRecord({...editingRecord, customerName: e.target.value})} 
                     className="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-[#177d70] focus:outline-none" 
@@ -1083,6 +1084,7 @@ export default function Records() {
                   <label className="block text-xs font-semibold text-gray-700 mb-1">Mobile Number</label>
                   <input 
                     type="tel" 
+                    placeholder="e.g. 9876543210"
                     value={editingRecord.mobileNumber} 
                     onChange={(e) => setEditingRecord({...editingRecord, mobileNumber: e.target.value})} 
                     className="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-[#177d70] focus:outline-none" 
@@ -1094,6 +1096,7 @@ export default function Records() {
                 <label className="block text-xs font-semibold text-gray-700 mb-1">Service Provided</label>
                 <input 
                   type="text" 
+                  placeholder="e.g. Passport, PAN Card, Certificate..."
                   value={editingRecord.serviceId} 
                   onChange={(e) => setEditingRecord({...editingRecord, serviceId: e.target.value})} 
                   className="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-[#177d70] focus:outline-none" 
@@ -1137,6 +1140,7 @@ export default function Records() {
                     <input 
                       type="number" 
                       min="0" 
+                      placeholder="0"
                       value={editingRecord.amountCharged ?? ((editingRecord.amountPaid ?? 0) + (editingRecord.amountPending ?? 0))} 
                       onChange={(e) => {
                         const charged = Number(e.target.value) || 0;
@@ -1154,6 +1158,7 @@ export default function Records() {
                       required 
                       type="number" 
                       min="0" 
+                      placeholder="0"
                       value={editingRecord.amountPaid ?? 0} 
                       onChange={(e) => {
                         const paid = Number(e.target.value) || 0;
@@ -1199,6 +1204,7 @@ export default function Records() {
                 <label className="block text-xs font-semibold text-gray-700 mb-1">Notes / Remarks</label>
                 <textarea 
                   rows={2} 
+                  placeholder="Application number, remarks, etc."
                   value={editingRecord.notes || ""} 
                   onChange={(e) => setEditingRecord({...editingRecord, notes: e.target.value})} 
                   className="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-[#177d70] focus:outline-none" 
