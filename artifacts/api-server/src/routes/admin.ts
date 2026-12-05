@@ -20,7 +20,7 @@ import { getCache, setCache, invalidateCache } from "../lib/cache";
 import { broadcastEvent } from "../lib/events";
 import fs from "fs";
 import path from "path";
-import { runOcrOnImage, extractNotificationDetails, normalizeDateToDMY } from "../lib/extractor";
+import { runOcrOnInputs, extractTextFromPdfBuffer, extractNotificationDetails, normalizeDateToDMY } from "../lib/extractor";
 import { resolveGovernmentServiceUrl } from "../lib/government-services-resolver";
 import { decrypt } from "../lib/encryption";
 import {
@@ -1555,37 +1555,45 @@ adminRouter.delete("/tracker/:id", async (req, res) => {
   }
 });
 
-// Upload poster / document with OCR text reading and intelligent metadata extraction
+// Upload poster / document with multi-pass OCR / PDF text extraction and metadata parsing
 adminRouter.post("/notifications/upload", async (req, res) => {
   try {
-    const { fileName, fileData, rawText, category } = req.body || {};
-    
+    const { fileName, fileData, ocrDataUrl, rawText, category } = req.body || {};
+
     let fileUrl = "";
-    let ocrText = rawText || "";
+    let ocrText = typeof rawText === "string" ? rawText : "";
+
+    const decodeDataUrl = (input: string): { buffer: Buffer; mime: string } | null => {
+      if (!input || typeof input !== "string") return null;
+      const matches = input.match(/^data:([A-Za-z0-9.+\-\/]+);base64,(.+)$/s);
+      if (matches && matches.length === 3) {
+        return { mime: matches[1].toLowerCase(), buffer: Buffer.from(matches[2], "base64") };
+      }
+      return { mime: "", buffer: Buffer.from(input, "base64") };
+    };
 
     if (fileData) {
-      const uploadsDir = path.resolve(process.cwd(), "artifacts/api-server/uploads");
+      const uploadsDir = process.env.VERCEL
+        ? path.resolve("/tmp", "uploads")
+        : path.resolve(process.cwd(), "artifacts/api-server/uploads");
       if (!fs.existsSync(uploadsDir)) {
         fs.mkdirSync(uploadsDir, { recursive: true });
       }
 
-      // Extract raw base64 and mime
-      const matches = fileData.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/);
-      let buffer: Buffer;
-      let ext = ".jpg";
+      const decoded = decodeDataUrl(fileData);
+      if (!decoded) {
+        return res.status(400).json({ error: "Invalid uploaded file payload" });
+      }
 
-      if (matches && matches.length === 3) {
-        const mime = matches[1];
-        buffer = Buffer.from(matches[2], "base64");
-        if (mime.includes("pdf")) ext = ".pdf";
-        else if (mime.includes("jpeg") || mime.includes("jpg")) ext = ".jpg";
-        else if (mime.includes("png")) ext = ".png";
-        else if (mime.includes("webp")) ext = ".webp";
-      } else {
-        buffer = Buffer.from(fileData, "base64");
-        if (fileName && fileName.includes(".")) {
-          ext = path.extname(fileName);
-        }
+      const { buffer, mime } = decoded;
+      let ext = ".jpg";
+      if (mime.includes("pdf")) ext = ".pdf";
+      else if (mime.includes("png")) ext = ".png";
+      else if (mime.includes("webp")) ext = ".webp";
+      else if (mime.includes("jpeg") || mime.includes("jpg")) ext = ".jpg";
+      else if (fileName && fileName.includes(".")) {
+        const parsedExt = path.extname(fileName).toLowerCase();
+        if (parsedExt) ext = parsedExt;
       }
 
       const safeName = `poster_${Date.now()}_${Math.floor(Math.random() * 1000)}${ext}`;
@@ -1593,22 +1601,35 @@ adminRouter.post("/notifications/upload", async (req, res) => {
       fs.writeFileSync(filePath, buffer);
       fileUrl = `/uploads/${safeName}`;
 
-      // If document is an image and no rawText provided, run OCR to extract actual poster text
-      if (!ocrText && /\.(jpg|jpeg|png|webp)$/i.test(safeName)) {
-        console.log(`[OCR] Scanning uploaded poster: ${filePath}`);
-        ocrText = await runOcrOnImage(filePath);
-        console.log(`[OCR] Recognition completed. Extracted ${ocrText.length} characters.`);
+      if (!ocrText) {
+        if (/\.pdf$/i.test(safeName)) {
+          console.log(`[PDF] Extracting embedded text from: ${safeName}`);
+          ocrText = extractTextFromPdfBuffer(buffer);
+          console.log(`[PDF] Extracted ${ocrText.length} characters.`);
+        } else if (/\.(jpg|jpeg|png|webp|bmp)$/i.test(safeName)) {
+          const decodedEnhanced = typeof ocrDataUrl === "string" ? decodeDataUrl(ocrDataUrl) : null;
+          console.log(
+            `[OCR] Scanning uploaded poster: ${safeName} (${buffer.length}B` +
+              (decodedEnhanced ? `, enhanced OCR image: ${decodedEnhanced.buffer.length}B)` : ")")
+          );
+          ocrText = await runOcrOnInputs({
+            primaryInput: buffer,
+            enhancedInput: decodedEnhanced?.buffer || null,
+          });
+          console.log(`[OCR] Recognition completed. Extracted ${ocrText.length} characters.`);
+        }
       }
     }
 
-    // Auto extract metadata using OCR text & pattern recognition
+    // Auto extract metadata using multi-pass OCR text & intelligent pattern recognition
     const extractedData = extractNotificationDetails(fileName || "Notification Poster", ocrText, category);
 
     res.json({
       success: true,
       fileUrl,
       extractedData,
-      ocrPreview: ocrText.slice(0, 300),
+      ocrPreview: ocrText.slice(0, 600),
+      ocrLength: ocrText.length,
     });
   } catch (error) {
     console.error("Error uploading notification document:", error);

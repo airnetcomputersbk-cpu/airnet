@@ -128,13 +128,122 @@ export function formatDateDMY(val?: string | Date | null): string {
   return s;
 }
 
-// Helper for high-speed client-side image compression
-async function compressImageIfNeeded(file: File): Promise<{ dataUrl: string; name: string }> {
-  if (!file.type.startsWith("image/")) {
+// Apply luminance normalization + unsharp contrast filter on a canvas for crisp OCR recognition
+function buildOcrPreprocessedDataUrl(img: HTMLImageElement): string | null {
+  try {
+    const srcW = img.naturalWidth || img.width;
+    const srcH = img.naturalHeight || img.height;
+    if (!srcW || !srcH) return null;
+
+    // Upscale smaller posters/banners so small fonts hit ~20-36px height for Tesseract
+    let targetW = srcW;
+    if (srcW < 1400) {
+      targetW = Math.min(2400, Math.max(1400, Math.round(srcW * 2)));
+    } else if (srcW > 2400) {
+      targetW = 2400;
+    }
+    const targetH = Math.max(1, Math.round((srcH * targetW) / srcW));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return null;
+
+    // Fill white background first so transparent PNG text never turns black-on-black
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, targetW, targetH);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+
+    const imageData = ctx.getImageData(0, 0, targetW, targetH);
+    const data = imageData.data;
+    const pixelCount = targetW * targetH;
+    const gray = new Uint8ClampedArray(pixelCount);
+    const hist = new Uint32Array(256);
+
+    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+      const lum = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+      gray[p] = lum;
+      hist[lum]++;
+    }
+
+    // Dynamic 2nd-98th percentile contrast stretch handles colored banners & light/dark backgrounds
+    const lowThresh = Math.floor(pixelCount * 0.02);
+    const highThresh = Math.floor(pixelCount * 0.98);
+    let cum = 0;
+    let pLow = 0;
+    let pHigh = 255;
+    for (let v = 0; v < 256; v++) {
+      cum += hist[v];
+      if (cum >= lowThresh) {
+        pLow = v;
+        break;
+      }
+    }
+    cum = 0;
+    for (let v = 0; v < 256; v++) {
+      cum += hist[v];
+      if (cum >= highThresh) {
+        pHigh = v;
+        break;
+      }
+    }
+
+    const range = Math.max(24, pHigh - pLow);
+    const stretched = new Uint8ClampedArray(pixelCount);
+    for (let p = 0; p < pixelCount; p++) {
+      const val = ((gray[p] - pLow) * 255) / range;
+      stretched[p] = val < 0 ? 0 : val > 255 ? 255 : val;
+    }
+
+    // Subtle 3x3 unsharp filter to crisp text edges without destroying thin strokes
+    for (let y = 1; y < targetH - 1; y++) {
+      const rowOffset = y * targetW;
+      for (let x = 1; x < targetW - 1; x++) {
+        const idx = rowOffset + x;
+        const sharp =
+          stretched[idx] * 5 -
+          stretched[idx - 1] -
+          stretched[idx + 1] -
+          stretched[idx - targetW] -
+          stretched[idx + targetW];
+        const clamped = sharp < 0 ? 0 : sharp > 255 ? 255 : sharp;
+        const out = idx * 4;
+        data[out] = clamped;
+        data[out + 1] = clamped;
+        data[out + 2] = clamped;
+        data[out + 3] = 255;
+      }
+    }
+
+    ctx.putImageData(imageData, 0, 0);
+    return canvas.toDataURL("image/png");
+  } catch {
+    return null;
+  }
+}
+
+// Helper for high-clarity poster upload + dual OCR image preprocessing
+async function preparePosterForUpload(file: File): Promise<{
+  dataUrl: string;
+  ocrDataUrl: string | null;
+  name: string;
+  isPdf: boolean;
+}> {
+  const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+  if (isPdf) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onload = () => resolve({ dataUrl: reader.result as string, name: file.name });
-      reader.onerror = reject;
+      reader.onload = () =>
+        resolve({
+          dataUrl: reader.result as string,
+          ocrDataUrl: null,
+          name: file.name,
+          isPdf: true,
+        });
+      reader.onerror = () => reject(new Error("Failed to read PDF file"));
       reader.readAsDataURL(file);
     });
   }
@@ -142,37 +251,58 @@ async function compressImageIfNeeded(file: File): Promise<{ dataUrl: string; nam
   return new Promise((resolve) => {
     const reader = new FileReader();
     reader.onload = (e) => {
+      const rawDataUrl = (e.target?.result as string) || "";
       const img = new Image();
       img.onload = () => {
-        const MAX_WIDTH = 1200;
-        const MAX_HEIGHT = 1600;
-        let width = img.width;
-        let height = img.height;
+        const MAX_WIDTH = 1600;
+        const MAX_HEIGHT = 2200;
+        let width = img.naturalWidth || img.width;
+        let height = img.naturalHeight || img.height;
 
         if (width > MAX_WIDTH || height > MAX_HEIGHT) {
-          if (width / height > MAX_WIDTH / MAX_HEIGHT) {
-            height = Math.round((height * MAX_WIDTH) / width);
-            width = MAX_WIDTH;
-          } else {
-            width = Math.round((width * MAX_HEIGHT) / height);
-            height = MAX_HEIGHT;
-          }
+          const ratio = Math.min(MAX_WIDTH / width, MAX_HEIGHT / height);
+          width = Math.max(1, Math.round(width * ratio));
+          height = Math.max(1, Math.round(height * ratio));
         }
 
         const canvas = document.createElement("canvas");
         canvas.width = width;
         canvas.height = height;
         const ctx = canvas.getContext("2d");
+        let uploadDataUrl = rawDataUrl;
+        let outputName = file.name;
+
         if (ctx) {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, width, height);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
           ctx.drawImage(img, 0, 0, width, height);
-          const compressed = canvas.toDataURL("image/jpeg", 0.82);
-          resolve({ dataUrl: compressed, name: file.name.replace(/\.[^.]+$/, ".jpg") });
-        } else {
-          resolve({ dataUrl: e.target?.result as string, name: file.name });
+          if (width * height <= 1600 * 1600 && file.size <= 3 * 1024 * 1024) {
+            uploadDataUrl = canvas.toDataURL("image/png");
+            outputName = file.name.replace(/\.[^.]+$/, "") + ".png";
+          } else {
+            uploadDataUrl = canvas.toDataURL("image/jpeg", 0.92);
+            outputName = file.name.replace(/\.[^.]+$/, "") + ".jpg";
+          }
         }
+
+        const ocrDataUrl = buildOcrPreprocessedDataUrl(img);
+        resolve({
+          dataUrl: uploadDataUrl,
+          ocrDataUrl,
+          name: outputName,
+          isPdf: false,
+        });
       };
-      img.onerror = () => resolve({ dataUrl: e.target?.result as string, name: file.name });
-      img.src = e.target?.result as string;
+      img.onerror = () =>
+        resolve({
+          dataUrl: rawDataUrl,
+          ocrDataUrl: null,
+          name: file.name,
+          isPdf: false,
+        });
+      img.src = rawDataUrl;
     };
     reader.readAsDataURL(file);
   });
@@ -273,6 +403,10 @@ export default function NotificationsAdmin() {
 
   const [isExtracting, setIsExtracting] = useState(false);
   const [extractionSuccess, setExtractionSuccess] = useState(false);
+  const [ocrRawPreview, setOcrRawPreview] = useState("");
+  const [ocrLength, setOcrLength] = useState<number | null>(null);
+  const [showOcrPreview, setShowOcrPreview] = useState(false);
+  const [ocrError, setOcrError] = useState<string | null>(null);
   const [uploadedFileName, setUploadedFileName] = useState("");
   const [filePreview, setFilePreview] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -361,6 +495,10 @@ export default function NotificationsAdmin() {
     setFilePreview(null);
     setUploadedFileName("");
     setExtractionSuccess(false);
+    setOcrRawPreview("");
+    setOcrLength(null);
+    setShowOcrPreview(false);
+    setOcrError(null);
     setEditingItem(null);
   };
 
@@ -396,53 +534,69 @@ export default function NotificationsAdmin() {
   // Handle document/poster upload & automatic extraction with ultra-fast compression
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
 
     setUploadedFileName(file.name);
     setIsExtracting(true);
     setExtractionSuccess(false);
+    setOcrError(null);
+    setOcrRawPreview("");
+    setOcrLength(null);
+    setShowOcrPreview(false);
 
     try {
-      // Instant client-side compression for high-speed upload
-      const { dataUrl, name } = await compressImageIfNeeded(file);
-      setFilePreview(dataUrl);
+      const { dataUrl, ocrDataUrl, name, isPdf } = await preparePosterForUpload(file);
+      setFilePreview(isPdf ? null : dataUrl);
 
-      // Send optimized payload to backend for upload and heuristic extraction
       const res = await fetch("/api/admin/notifications/upload", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           fileName: name,
           fileData: dataUrl,
+          ocrDataUrl,
           category: formData.category,
         }),
       });
 
-      if (res.ok) {
-        const data = await res.json();
-        if (data.success && data.extractedData) {
-          const ext = data.extractedData;
-          setFormData((prev) => ({
-            ...prev,
-            title: ext.title || prev.title,
-            organization: ext.organization || prev.organization,
-            category: ext.category || prev.category,
-            vacancies: ext.vacancies || prev.vacancies,
-            qualification: ext.qualification || prev.qualification,
-            ageLimit: ext.ageLimit || prev.ageLimit,
-            startDate: ext.startDate || prev.startDate,
-            lastDate: ext.lastDate || prev.lastDate,
-            applicationFee: ext.applicationFee || prev.applicationFee,
-            applyUrl: ext.applyUrl || prev.applyUrl,
-            description: ext.description || prev.description,
-            posterUrl: data.fileUrl || prev.posterUrl,
-            status: "Published", // Always Published by default so it's instantly live on the user website
-          }));
-          setExtractionSuccess(true);
-        }
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success || !data?.extractedData) {
+        const msg = data?.error || `Upload & OCR failed (${res.status})`;
+        setOcrError(msg);
+        showError("Extraction Failed", msg);
+        return;
       }
+
+      const ext = data.extractedData;
+      const keepExisting = Boolean(editingItem);
+
+      setFormData((prev) => ({
+        ...prev,
+        title: ext.title || (keepExisting ? prev.title : ""),
+        organization: ext.organization || (keepExisting ? prev.organization : ""),
+        category: ext.category || prev.category,
+        vacancies: ext.vacancies || (keepExisting ? prev.vacancies : ""),
+        qualification: ext.qualification || (keepExisting ? prev.qualification : ""),
+        ageLimit: ext.ageLimit || (keepExisting ? prev.ageLimit : ""),
+        startDate: ext.startDate || prev.startDate || getTodayDMY(),
+        lastDate: ext.lastDate || (keepExisting ? prev.lastDate : ""),
+        applicationFee: ext.applicationFee || (keepExisting ? prev.applicationFee : ""),
+        applyUrl: ext.applyUrl || (keepExisting ? prev.applyUrl : "https://airnetcomputers.in"),
+        description: ext.description || (keepExisting ? prev.description : ""),
+        posterUrl: isPdf ? prev.posterUrl : (data.fileUrl || prev.posterUrl),
+        attachmentUrl: isPdf ? (data.fileUrl || prev.attachmentUrl) : prev.attachmentUrl,
+        status: "Published",
+      }));
+
+      setOcrRawPreview(typeof data.ocrPreview === "string" ? data.ocrPreview : "");
+      setOcrLength(typeof data.ocrLength === "number" ? data.ocrLength : null);
+      setExtractionSuccess(true);
     } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to upload and scan poster.";
       console.error("Upload & extraction failed:", err);
+      setOcrError(msg);
+      showError("Extraction Failed", msg);
     } finally {
       setIsExtracting(false);
     }
@@ -1116,10 +1270,51 @@ export default function NotificationsAdmin() {
                         </p>
                       </div>
 
+                      {ocrError && (
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-semibold">
+                          <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
+                          <span>{ocrError}</span>
+                        </div>
+                      )}
+
                       {extractionSuccess && (
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold">
-                          <Check className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>Extracted successfully! Review details below.</span>
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <div
+                              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
+                                ocrLength === 0
+                                  ? "bg-amber-100 text-amber-800"
+                                  : "bg-emerald-100 text-emerald-800"
+                              }`}
+                            >
+                              {ocrLength === 0 ? (
+                                <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                              ) : (
+                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              )}
+                              <span>
+                                {ocrLength === 0
+                                  ? "Uploaded, but 0 text characters detected (image-only/low-res). Verify fields manually."
+                                  : ocrLength !== null
+                                  ? `OCR read ${ocrLength} characters & auto-filled fields! Review below.`
+                                  : "Extracted successfully! Review details below."}
+                              </span>
+                            </div>
+                            {ocrRawPreview && (
+                              <button
+                                type="button"
+                                onClick={() => setShowOcrPreview((prev) => !prev)}
+                                className="text-[11px] font-bold text-blue-600 hover:underline"
+                              >
+                                {showOcrPreview ? "Hide OCR Text" : "View OCR Text"}
+                              </button>
+                            )}
+                          </div>
+                          {showOcrPreview && ocrRawPreview && (
+                            <pre className="max-w-lg max-h-28 overflow-auto rounded-lg bg-white/90 border border-slate-200 p-2 text-[10px] text-slate-600 font-mono whitespace-pre-wrap">
+                              {ocrRawPreview}
+                            </pre>
+                          )}
                         </div>
                       )}
 
