@@ -717,7 +717,7 @@ export default function Records() {
                   <input 
                     required 
                     type="text" 
-                    placeholder="e.g. Ramesh" 
+                    placeholder="Customer Name" 
                     value={formData.customerName} 
                     onChange={(e) => setFormData({...formData, customerName: e.target.value})} 
                     className="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-[#177d70] focus:outline-none" 
@@ -1074,7 +1074,7 @@ export default function Records() {
                   <input 
                     required 
                     type="text" 
-                    placeholder="Enter customer full name"
+                    placeholder="Customer Name"
                     value={editingRecord.customerName} 
                     onChange={(e) => setEditingRecord({...editingRecord, customerName: e.target.value})} 
                     className="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-[#177d70] focus:outline-none" 

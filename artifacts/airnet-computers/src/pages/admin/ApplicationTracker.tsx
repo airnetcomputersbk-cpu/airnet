@@ -1449,7 +1449,7 @@ Thank you for choosing Airnet Computers!`;
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Ramesh Kumar"
+                    placeholder="Customer Name"
                     value={formData.customerName}
                     onChange={(e) => setFormData({ ...formData, customerName: e.target.value })}
                     className="w-full p-2.5 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
@@ -1542,89 +1542,6 @@ Thank you for choosing Airnet Computers!`;
                   />
                 </div>
               )}
-
-              {/* Official Portal Apply URL Preview */}
-              <div>
-                <label className="text-xs font-semibold text-gray-600 block mb-1 flex items-center justify-between">
-                  <span>Official Application Portal URL</span>
-                  <span className="text-[10px] text-blue-600 font-medium">
-                    {formData.applyUrl && govServices.some((g) => g.url === formData.applyUrl)
-                      ? `Linked: ${govServices.find((g) => g.url === formData.applyUrl)?.name}`
-                      : "Pick from Government Services or enter custom URL"}
-                  </span>
-                </label>
-                {govServices.length > 0 && (
-                  <div className="mb-2">
-                    <select
-                      aria-label="Select Application Link from Government Services"
-                      value={govServices.find((g) => g.url === formData.applyUrl)?.url || ""}
-                      onChange={(e) => {
-                        const pickedUrl = e.target.value;
-                        setManualApplyUrl(Boolean(pickedUrl));
-                        setFormData((prev) => ({ ...prev, applyUrl: pickedUrl }));
-                      }}
-                      className="w-full p-2 text-xs border border-gray-200 rounded-lg bg-gray-50 text-gray-700 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                    >
-                      <option value="">-- Select Application Link from Government Services (Optional) --</option>
-                      {govServices.map((g) => (
-                        <option key={g.id} value={g.url}>
-                          {g.name} ({g.url})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-                <div className="flex gap-2">
-                  <input
-                    type="url"
-                    placeholder="Select above or enter portal URL (e.g. https://sevasindhuservices.karnataka.gov.in)"
-                    value={formData.applyUrl}
-                    onChange={(e) => {
-                      setManualApplyUrl(true);
-                      setFormData((prev) => ({ ...prev, applyUrl: e.target.value }));
-                    }}
-                    className="w-full p-2.5 text-sm font-mono border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none bg-gray-50/50"
-                  />
-                  {formData.applyUrl && (
-                    <a
-                      href={formData.applyUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-3 py-2 bg-[#032e60] text-white rounded-lg hover:bg-[#022349] flex items-center gap-1.5 text-xs font-semibold shrink-0"
-                      title="Open Application Portal in New Tab"
-                    >
-                      <span>Apply</span>
-                      <ExternalLink size={13} />
-                    </a>
-                  )}
-                </div>
-              </div>
-
-              {/* Steps Template Picker */}
-              <div className="bg-gray-50 p-3.5 rounded-xl border border-gray-200">
-                <label className="text-xs font-bold text-gray-700 block mb-1 flex items-center gap-1.5">
-                  <Sparkles size={14} className="text-blue-600" />
-                  Select Progress Milestones Template
-                </label>
-                <select
-                  value={selectedTemplate}
-                  onChange={(e) => setSelectedTemplate(e.target.value)}
-                  className="w-full p-2 text-sm border border-gray-200 rounded-lg bg-white"
-                >
-                  {Object.keys(STEP_TEMPLATES).map(tmpl => (
-                    <option key={tmpl} value={tmpl}>{tmpl}</option>
-                  ))}
-                </select>
-
-                <div className="mt-2 text-xs text-gray-500 space-y-1">
-                  <div className="font-semibold text-gray-600">Template Steps:</div>
-                  <ol className="list-decimal list-inside pl-1 text-[11px] text-gray-500 space-y-0.5">
-                    {(STEP_TEMPLATES[selectedTemplate] || []).map((stepTitle, idx) => (
-                      <li key={idx}>{stepTitle}</li>
-                    ))}
-                  </ol>
-                </div>
-              </div>
 
               {/* Reference Number & Target Date */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1994,7 +1911,7 @@ Thank you for choosing Airnet Computers!`;
                 <label className="text-xs font-semibold text-gray-600 block mb-1">Customer Name</label>
                 <input
                   type="text"
-                  placeholder="Enter customer full name"
+                  placeholder="Customer Name"
                   value={editingTask.customerName}
                   onChange={(e) => setEditingTask({ ...editingTask, customerName: e.target.value })}
                   className="w-full p-2 text-sm border border-gray-200 rounded-lg"

@@ -1316,7 +1316,7 @@ function ApplicationModal({
             name="name"
             data-testid="input-application-name"
             required
-            placeholder="e.g. Ramesh Patil"
+            placeholder="Customer Name"
             className="mt-1.5 h-11 w-full rounded-xl border border-[#d6cbb9] bg-[#fffdf8] px-3.5 text-sm font-medium text-[#032e60] outline-none placeholder:text-[#929b99] focus:border-[#177d70]"
           />
         </label>

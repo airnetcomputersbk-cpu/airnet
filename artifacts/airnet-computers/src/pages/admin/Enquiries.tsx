@@ -1041,7 +1041,7 @@ export default function Enquiries() {
               <div className="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 custom-scrollbar">
                 <div>
                   <label className="block text-sm text-gray-700 mb-1">Customer Name</label>
-                  <input required type="text" placeholder="Enter customer full name" value={editingEnquiry.customerName} onChange={(e) => setEditingEnquiry({...editingEnquiry, customerName: e.target.value})} className="w-full border rounded-lg p-2 focus:ring-[#2563eb]" />
+                  <input required type="text" placeholder="Customer Name" value={editingEnquiry.customerName} onChange={(e) => setEditingEnquiry({...editingEnquiry, customerName: e.target.value})} className="w-full border rounded-lg p-2 focus:ring-[#2563eb]" />
                 </div>
                 <div>
                   <label className="block text-sm text-gray-700 mb-1">Mobile Number</label>
