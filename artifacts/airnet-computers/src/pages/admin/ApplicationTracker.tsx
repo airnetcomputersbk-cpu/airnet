@@ -1,4 +1,4 @@
-import { useState, useEffect, useDeferredValue } from "react";
+import { useState, useEffect, useDeferredValue, useRef } from "react";
 import {
   Search,
   Plus,
@@ -116,6 +116,75 @@ const STEP_TEMPLATES: Record<string, string[]> = {
   ]
 };
 
+type GovServiceItem = { id: number; name: string; url: string; iconKey: string };
+
+const GOV_SERVICE_KEYWORD_MAP: Array<{ keywords: string[]; targetName: string }> = [
+  { keywords: ["aadhaar", "aadhar", "uidai"], targetName: "Aadhaar" },
+  { keywords: ["pan", "utiitsl", "uti"], targetName: "PAN (UTIITSL)" },
+  { keywords: ["nsdl", "protean"], targetName: "PAN (NSDL)" },
+  { keywords: ["passport", "psk", "popsk"], targetName: "Passport" },
+  { keywords: ["voter", "election", "epic", "eci"], targetName: "Voter ID" },
+  { keywords: ["ration", "ahara", "rashan", "bpl"], targetName: "Ration Card" },
+  { keywords: ["nadakacheri", "caste", "income", "resident"], targetName: "Nadakacheri" },
+  { keywords: ["birth", "death", "ejanma", "janma"], targetName: "Birth/Death" },
+  { keywords: ["udyam", "msme", "udyog"], targetName: "Udyam" },
+  { keywords: ["ayushman", "pmjay", "health card", "aarogya"], targetName: "Ayushman" },
+  { keywords: ["eshram", "shram", "shramik", "labour"], targetName: "eShram" },
+  { keywords: ["udid", "swavlamban", "disability", "pwd"], targetName: "UDID" },
+  { keywords: ["education", "kseab", "sslc", "puc", "exam"], targetName: "Karnataka Education" },
+  { keywords: ["ksrtc", "bus pass", "buspass", "transport"], targetName: "KSRTC Pass" },
+  { keywords: ["ssp", "scholarship", "postmatric", "prematric"], targetName: "SSP" },
+  { keywords: ["bhoomi", "rtc"], targetName: "Bhoomi" },
+  { keywords: ["parivahan", "driving", "license", "dl", "rc", "vahan", "sarathi"], targetName: "Parivahan" },
+  { keywords: ["pahani", "land record", "mutation"], targetName: "Pahani" },
+  { keywords: ["seva sindhu", "sevasindhu", "gruha", "shakti"], targetName: "Seva Sindhu" },
+  { keywords: ["sts", "sats", "student"], targetName: "STS" },
+];
+
+function matchGovernmentService(query: string, govServices: GovServiceItem[]): GovServiceItem | undefined {
+  const rawQuery = query.trim().toLowerCase();
+  if (!rawQuery || govServices.length === 0) return undefined;
+
+  const cleanQuery = rawQuery.replace(/[^\w\s]/gi, " ").replace(/\s+/g, " ").trim();
+  if (!cleanQuery) return undefined;
+
+  const exact = govServices.find(
+    (s) => s.name.toLowerCase() === rawQuery || s.name.toLowerCase() === cleanQuery
+  );
+  if (exact) return exact;
+
+  const contained = govServices.find((s) => {
+    const sLower = s.name.toLowerCase();
+    return cleanQuery.includes(sLower) || sLower.includes(cleanQuery);
+  });
+  if (contained) return contained;
+
+  for (const km of GOV_SERVICE_KEYWORD_MAP) {
+    if (km.keywords.some((kw) => cleanQuery.includes(kw))) {
+      const found = govServices.find((s) => s.name.toLowerCase() === km.targetName.toLowerCase());
+      if (found) return found;
+    }
+  }
+
+  const queryTokens = cleanQuery.split(" ").filter((t) => t.length > 2);
+  return govServices.find((s) => {
+    const sTokens = s.name.toLowerCase().split(/[^\w]+/);
+    return queryTokens.some((qt) => sTokens.includes(qt));
+  });
+}
+
+function inferTemplateForService(serviceName: string): string {
+  const lower = serviceName.toLowerCase();
+  if (lower.includes("passport")) return "Passport Application";
+  if (lower.includes("pan")) return "PAN Card Application";
+  if (lower.includes("aadhaar") || lower.includes("aadhar")) return "Aadhaar Card Services";
+  if (lower.includes("job") || lower.includes("scholarship") || lower.includes("exam")) return "Govt Job / Exam Application";
+  if (lower.includes("certificate") || lower.includes("caste") || lower.includes("income") || lower.includes("nadakacheri")) {
+    return "Income / Caste / Residence Certificate";
+  }
+  return "Standard Service (5 Steps)";
+}
+
 export default function ApplicationTracker() {
   const { showSuccess, showError, showWarning, confirmDelete } = useModal();
   
@@ -142,8 +211,12 @@ export default function ApplicationTracker() {
 
   // Available services & existing customers for quick selection
   const [servicesList, setServicesList] = useState<string[]>([]);
-  const [govServices, setGovServices] = useState<Array<{ id: number; name: string; url: string; iconKey: string }>>([]);
+  const [govServices, setGovServices] = useState<GovServiceItem[]>([]);
   const [recentCustomers, setRecentCustomers] = useState<Array<{ customerId: string; customerName: string; mobileNumber: string }>>([]);
+  const [isCustomService, setIsCustomService] = useState(false);
+  const [customServiceName, setCustomServiceName] = useState("");
+  const [manualApplyUrl, setManualApplyUrl] = useState(false);
+  const customServiceInputRef = useRef<HTMLInputElement>(null);
 
   // Helper to format today's date as YYYY-MM-DD
   const getTodayDateString = () => {
@@ -265,14 +338,12 @@ export default function ApplicationTracker() {
   };
 
   const openNewTaskModal = () => {
-    const defaultServiceName = servicesList[0] || (govServices[0]?.name ?? "Aadhaar");
-    const matchedGov = govServices.find(g => g.name.toLowerCase() === defaultServiceName.toLowerCase());
     setFormData({
       customerId: generateCustomerId(),
       customerName: "",
       mobileNumber: "",
-      serviceName: defaultServiceName,
-      applyUrl: matchedGov ? matchedGov.url : "",
+      serviceName: "",
+      applyUrl: "",
       applicationNumber: "",
       aadhaarNumber: "",
       emailId: "",
@@ -288,6 +359,9 @@ export default function ApplicationTracker() {
       notes: "",
       initialStatus: "In Progress"
     });
+    setIsCustomService(false);
+    setCustomServiceName("");
+    setManualApplyUrl(false);
     setSelectedTemplate("Standard Service (5 Steps)");
     setShowTaskPassword(false);
     setShowAddModal(true);
@@ -328,8 +402,9 @@ export default function ApplicationTracker() {
 
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.customerName || !formData.mobileNumber || !formData.serviceName) {
-      showWarning("Missing Details", "Please fill in Customer Name, Mobile Number, and Service.");
+    const effectiveServiceName = (isCustomService ? customServiceName : formData.serviceName).trim();
+    if (!formData.customerName.trim() || !formData.mobileNumber.trim() || !effectiveServiceName) {
+      showWarning("Missing Details", "Please fill in Customer Name, Mobile Number, and Service / Task Name.");
       return;
     }
 
@@ -351,8 +426,8 @@ export default function ApplicationTracker() {
       const paid = Number(formData.amountPaid) || 0;
       const pending = Math.max(0, charged - paid);
 
-      const matchedGov = govServices.find(g => g.name.toLowerCase() === formData.serviceName.trim().toLowerCase());
-      const effectiveApplyUrl = formData.applyUrl || (matchedGov ? matchedGov.url : "");
+      const matchedGov = matchGovernmentService(effectiveServiceName, govServices);
+      const effectiveApplyUrl = formData.applyUrl.trim() || (matchedGov ? matchedGov.url : "");
 
       const res = await fetch("/api/admin/tracker", {
         method: "POST",
@@ -361,7 +436,7 @@ export default function ApplicationTracker() {
           customerId: formData.customerId || generateCustomerId(),
           customerName: formData.customerName,
           mobileNumber: formData.mobileNumber,
-          serviceName: formData.serviceName,
+          serviceName: effectiveServiceName,
           applyUrl: effectiveApplyUrl,
           applicationNumber: formData.applicationNumber,
           aadhaarNumber: formData.aadhaarNumber || undefined,
@@ -1471,24 +1546,40 @@ Thank you for choosing Airnet Computers!`;
                 <label className="text-xs font-semibold text-gray-600 block mb-1">Service / Task Name *</label>
                 <div className="flex gap-2">
                   <select
-                    value={formData.serviceName}
+                    required={!isCustomService}
+                    value={isCustomService ? "Other Service" : formData.serviceName}
                     onChange={(e) => {
                       const val = e.target.value;
-                      const matched = govServices.find(g => g.name.toLowerCase() === val.trim().toLowerCase());
-                      setFormData({ 
-                        ...formData, 
+                      if (val === "Other Service") {
+                        setIsCustomService(true);
+                        setCustomServiceName("");
+                        setManualApplyUrl(false);
+                        setFormData((prev) => ({
+                          ...prev,
+                          serviceName: "",
+                          applyUrl: "",
+                        }));
+                        setSelectedTemplate("Standard Service (5 Steps)");
+                        requestAnimationFrame(() => {
+                          customServiceInputRef.current?.focus();
+                        });
+                        return;
+                      }
+
+                      setIsCustomService(false);
+                      setCustomServiceName("");
+                      setManualApplyUrl(false);
+                      const matched = matchGovernmentService(val, govServices);
+                      setFormData((prev) => ({
+                        ...prev,
                         serviceName: val,
-                        applyUrl: matched ? matched.url : formData.applyUrl
-                      });
-                      // auto pick template if matches
-                      if (val.toLowerCase().includes("passport")) setSelectedTemplate("Passport Application");
-                      else if (val.toLowerCase().includes("pan")) setSelectedTemplate("PAN Card Application");
-                      else if (val.toLowerCase().includes("aadhaar")) setSelectedTemplate("Aadhaar Card Services");
-                      else if (val.toLowerCase().includes("job") || val.toLowerCase().includes("scholarship")) setSelectedTemplate("Govt Job / Exam Application");
-                      else if (val.toLowerCase().includes("certificate")) setSelectedTemplate("Income / Caste / Residence Certificate");
+                        applyUrl: matched ? matched.url : "",
+                      }));
+                      setSelectedTemplate(inferTemplateForService(val));
                     }}
                     className="w-full p-2.5 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
                   >
+                    <option value="" disabled>-- Select Service / Task --</option>
                     {servicesList.map(s => (
                       <option key={s} value={s}>{s}</option>
                     ))}
@@ -1497,13 +1588,30 @@ Thank you for choosing Airnet Computers!`;
                 </div>
               </div>
 
-              {formData.serviceName === "Other Service" && (
+              {isCustomService && (
                 <div>
+                  <label className="text-xs font-semibold text-gray-600 block mb-1">
+                    Custom Service / Task Name *
+                  </label>
                   <input
+                    ref={customServiceInputRef}
                     type="text"
-                    placeholder="Enter custom service title..."
-                    className="w-full p-2.5 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                    onChange={(e) => setFormData({ ...formData, serviceName: e.target.value })}
+                    required
+                    autoFocus
+                    value={customServiceName}
+                    placeholder="Enter custom service name (e.g. Caste Certificate, Scholarship, Seva Sindhu...)"
+                    className="w-full p-2.5 text-sm border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none bg-blue-50/30"
+                    onChange={(e) => {
+                      const customVal = e.target.value;
+                      setCustomServiceName(customVal);
+                      const matched = !manualApplyUrl ? matchGovernmentService(customVal, govServices) : undefined;
+                      setFormData((prev) => ({
+                        ...prev,
+                        serviceName: customVal,
+                        applyUrl: manualApplyUrl ? prev.applyUrl : matched ? matched.url : "",
+                      }));
+                      setSelectedTemplate(inferTemplateForService(customVal));
+                    }}
                   />
                 </div>
               )}
@@ -1512,14 +1620,42 @@ Thank you for choosing Airnet Computers!`;
               <div>
                 <label className="text-xs font-semibold text-gray-600 block mb-1 flex items-center justify-between">
                   <span>Official Application Portal URL</span>
-                  <span className="text-[10px] text-blue-600 font-medium">Auto-synced from Government Services</span>
+                  <span className="text-[10px] text-blue-600 font-medium">
+                    {formData.applyUrl && govServices.some((g) => g.url === formData.applyUrl)
+                      ? `Linked: ${govServices.find((g) => g.url === formData.applyUrl)?.name}`
+                      : "Pick from Government Services or enter custom URL"}
+                  </span>
                 </label>
+                {govServices.length > 0 && (
+                  <div className="mb-2">
+                    <select
+                      aria-label="Select Application Link from Government Services"
+                      value={govServices.find((g) => g.url === formData.applyUrl)?.url || ""}
+                      onChange={(e) => {
+                        const pickedUrl = e.target.value;
+                        setManualApplyUrl(Boolean(pickedUrl));
+                        setFormData((prev) => ({ ...prev, applyUrl: pickedUrl }));
+                      }}
+                      className="w-full p-2 text-xs border border-gray-200 rounded-lg bg-gray-50 text-gray-700 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                    >
+                      <option value="">-- Select Application Link from Government Services (Optional) --</option>
+                      {govServices.map((g) => (
+                        <option key={g.id} value={g.url}>
+                          {g.name} ({g.url})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 <div className="flex gap-2">
                   <input
                     type="url"
-                    placeholder="Auto-synced from Government Services"
+                    placeholder="Select above or enter portal URL (e.g. https://sevasindhuservices.karnataka.gov.in)"
                     value={formData.applyUrl}
-                    onChange={(e) => setFormData({ ...formData, applyUrl: e.target.value })}
+                    onChange={(e) => {
+                      setManualApplyUrl(true);
+                      setFormData((prev) => ({ ...prev, applyUrl: e.target.value }));
+                    }}
                     className="w-full p-2.5 text-sm font-mono border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none bg-gray-50/50"
                   />
                   {formData.applyUrl && (
@@ -1967,7 +2103,7 @@ Thank you for choosing Airnet Computers!`;
                   value={editingTask.serviceName}
                   onChange={(e) => {
                     const val = e.target.value;
-                    const matched = govServices.find(g => g.name.toLowerCase() === val.trim().toLowerCase());
+                    const matched = matchGovernmentService(val, govServices);
                     setEditingTask({
                       ...editingTask,
                       serviceName: val,
@@ -1983,6 +2119,23 @@ Thank you for choosing Airnet Computers!`;
                   <span>Official Application Portal URL</span>
                   <span className="text-[10px] text-blue-600 font-medium">Synced from Government Services</span>
                 </label>
+                {govServices.length > 0 && (
+                  <div className="mb-2">
+                    <select
+                      aria-label="Select Application Link from Government Services"
+                      value={govServices.find((g) => g.url === editingTask.applyUrl)?.url || ""}
+                      onChange={(e) => setEditingTask({ ...editingTask, applyUrl: e.target.value })}
+                      className="w-full p-2 text-xs border border-gray-200 rounded-lg bg-gray-50 text-gray-700"
+                    >
+                      <option value="">-- Select Application Link from Government Services --</option>
+                      {govServices.map((g) => (
+                        <option key={g.id} value={g.url}>
+                          {g.name} ({g.url})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 <div className="flex gap-2">
                   <input
                     type="url"
