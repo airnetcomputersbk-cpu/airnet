@@ -56,7 +56,7 @@ export default function PathwayPage() {
     window.open(
       "/admin/pathway/popout",
       "AirnetPathwayDossier",
-      "width=520,height=700,status=no,toolbar=no,menubar=no,scrollbars=yes"
+      "width=580,height=700,status=no,toolbar=no,menubar=no,scrollbars=yes"
     );
   };
 

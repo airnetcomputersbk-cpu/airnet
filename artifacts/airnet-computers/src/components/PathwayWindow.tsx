@@ -45,6 +45,7 @@ import {
 } from "lucide-react";
 import { usePathway, PathwayCustomer, ADMIN_NAVIGATION_TABS } from "../context/PathwayContext";
 import { PathwayPopoutView } from "../pages/admin/PathwayPopout";
+import { copyTextToClipboard } from "../lib/clipboard";
 
 type ResizeDirection = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 
@@ -108,7 +109,7 @@ export default function PathwayWindow() {
     if ("documentPictureInPicture" in window) {
       try {
         const win = await (window as any).documentPictureInPicture.requestWindow({
-          width: 520,
+          width: 580,
           height: 680,
         });
 
@@ -155,7 +156,7 @@ export default function PathwayWindow() {
     window.open(
       "/admin/pathway/popout",
       "AirnetPathwayCompanion",
-      "width=520,height=700,status=no,toolbar=no,menubar=no,scrollbars=yes"
+      "width=580,height=700,status=no,toolbar=no,menubar=no,scrollbars=yes"
     );
   };
 
@@ -209,11 +210,17 @@ export default function PathwayWindow() {
   const isResizingRef = useRef(false);
   const resizeRafId = useRef<number | null>(null);
 
-  const handleCopy = (text: string, field: string) => {
+  const handleCopy = async (
+    text: string,
+    field: string,
+    targetEl?: EventTarget | HTMLElement | null
+  ) => {
     if (!text) return;
-    navigator.clipboard.writeText(text);
-    setCopiedField(field);
-    setTimeout(() => setCopiedField(null), 2000);
+    const ok = await copyTextToClipboard(text, targetEl);
+    if (ok) {
+      setCopiedField(field);
+      setTimeout(() => setCopiedField((prev) => (prev === field ? null : prev)), 2000);
+    }
   };
 
   // Programmatic Switch Side (Slides smoothly across the screen)
@@ -491,6 +498,7 @@ export default function PathwayWindow() {
       <>
         {createPortal(
           <PathwayPopoutView
+            initialTab={activeTab === "documents" ? "documents" : "details"}
             onRestore={() => {
               try { pipWindow.close(); } catch {}
               setPipWindow(null);
@@ -763,7 +771,7 @@ export default function PathwayWindow() {
     <div
       ref={normalWindowRef}
       style={windowStyles}
-      className={`flex flex-col bg-white rounded-2xl shadow-2xl border text-slate-800 overflow-hidden font-sans select-none backdrop-blur-xl relative ${
+      className={`flex flex-col bg-white rounded-2xl shadow-2xl border text-slate-800 overflow-hidden font-sans backdrop-blur-xl relative ${
         isLocked
           ? "border-amber-400/60 shadow-amber-500/10"
           : "border-slate-300/80"
@@ -1196,7 +1204,7 @@ export default function PathwayWindow() {
                           window.open(
                             "/admin/pathway/popout",
                             "AirnetPathwayCompanion",
-                            "width=520,height=700,status=no,toolbar=no,menubar=no,scrollbars=yes"
+                            "width=580,height=700,status=no,toolbar=no,menubar=no,scrollbars=yes"
                           );
                         }}
                         className="p-1 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded text-[10px] font-semibold cursor-pointer"
@@ -1338,8 +1346,9 @@ export default function PathwayWindow() {
                   <span>ID:</span>
                   <span>{activeCustomer.customerId}</span>
                   <button
-                    onClick={() => handleCopy(activeCustomer.customerId, "id")}
-                    className="hover:text-blue-900"
+                    type="button"
+                    onClick={(e) => handleCopy(activeCustomer.customerId, "id", e.currentTarget)}
+                    className="hover:text-blue-900 cursor-pointer"
                     title="Copy Customer ID"
                   >
                     {copiedField === "id" ? <Check size={11} /> : <Copy size={11} />}
@@ -1371,8 +1380,9 @@ export default function PathwayWindow() {
                     <Phone className="w-3 h-3 text-slate-400" />
                     <span>{activeCustomer.mobileNumber}</span>
                     <button
-                      onClick={() => handleCopy(activeCustomer.mobileNumber, "phone")}
-                      className="text-slate-400 hover:text-slate-600"
+                      type="button"
+                      onClick={(e) => handleCopy(activeCustomer.mobileNumber, "phone", e.currentTarget)}
+                      className="text-slate-400 hover:text-slate-600 cursor-pointer"
                       title="Copy Mobile Number"
                     >
                       {copiedField === "phone" ? <Check size={11} /> : <Copy size={11} />}
@@ -1605,7 +1615,7 @@ export default function PathwayWindow() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => {
+                      onClick={(e) => {
                         const summary = [
                           "CUSTOMER DOSSIER (Airnet Pathway)",
                           `Customer ID: ${activeCustomer.customerId || "Not Provided"}`,
@@ -1618,7 +1628,7 @@ export default function PathwayWindow() {
                           `Password: ${activeCustomer.password || "Not Provided"}`,
                           `Acknowledgement Number: ${activeCustomer.acknowledgementNumber || activeCustomer.applicationNumber || "Not Provided"}`,
                         ].join("\n");
-                        handleCopy(summary, "allDossier");
+                        handleCopy(summary, "allDossier", e.currentTarget);
                       }}
                       className="text-[11px] font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer bg-blue-50 px-2 py-0.5 rounded transition-colors"
                       title="Copy all customer details at once"
@@ -1639,7 +1649,8 @@ export default function PathwayWindow() {
                       </div>
                       {activeCustomer.customerId && (
                         <button
-                          onClick={() => handleCopy(activeCustomer.customerId, "customerId")}
+                          type="button"
+                          onClick={(e) => handleCopy(activeCustomer.customerId, "customerId", e.currentTarget)}
                           className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
                           title="Copy Customer ID"
                         >
@@ -1658,7 +1669,8 @@ export default function PathwayWindow() {
                       </div>
                       {activeCustomer.customerName && (
                         <button
-                          onClick={() => handleCopy(activeCustomer.customerName, "customerName")}
+                          type="button"
+                          onClick={(e) => handleCopy(activeCustomer.customerName, "customerName", e.currentTarget)}
                           className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
                           title="Copy Customer Name"
                         >
@@ -1677,7 +1689,8 @@ export default function PathwayWindow() {
                       </div>
                       {activeCustomer.serviceName && (
                         <button
-                          onClick={() => handleCopy(activeCustomer.serviceName, "serviceName")}
+                          type="button"
+                          onClick={(e) => handleCopy(activeCustomer.serviceName, "serviceName", e.currentTarget)}
                           className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
                           title="Copy Service Name"
                         >
@@ -1696,7 +1709,8 @@ export default function PathwayWindow() {
                       </div>
                       {activeCustomer.mobileNumber && (
                         <button
-                          onClick={() => handleCopy(activeCustomer.mobileNumber, "mobileNumber")}
+                          type="button"
+                          onClick={(e) => handleCopy(activeCustomer.mobileNumber, "mobileNumber", e.currentTarget)}
                           className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
                           title="Copy Mobile Number"
                         >
@@ -1715,7 +1729,8 @@ export default function PathwayWindow() {
                       </div>
                       {activeCustomer.aadhaarNumber && (
                         <button
-                          onClick={() => handleCopy(activeCustomer.aadhaarNumber!, "aadhaarNumber")}
+                          type="button"
+                          onClick={(e) => handleCopy(activeCustomer.aadhaarNumber!, "aadhaarNumber", e.currentTarget)}
                           className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
                           title="Copy Aadhaar Number"
                         >
@@ -1734,7 +1749,8 @@ export default function PathwayWindow() {
                       </div>
                       {activeCustomer.emailId && (
                         <button
-                          onClick={() => handleCopy(activeCustomer.emailId!, "emailId")}
+                          type="button"
+                          onClick={(e) => handleCopy(activeCustomer.emailId!, "emailId", e.currentTarget)}
                           className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
                           title="Copy Email ID"
                         >
@@ -1753,7 +1769,8 @@ export default function PathwayWindow() {
                       </div>
                       {activeCustomer.username && (
                         <button
-                          onClick={() => handleCopy(activeCustomer.username!, "username")}
+                          type="button"
+                          onClick={(e) => handleCopy(activeCustomer.username!, "username", e.currentTarget)}
                           className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
                           title="Copy Username"
                         >
@@ -1782,7 +1799,7 @@ export default function PathwayWindow() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleCopy(activeCustomer.password!, "password")}
+                            onClick={(e) => handleCopy(activeCustomer.password!, "password", e.currentTarget)}
                             className="p-1 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
                             title="Copy Password"
                           >
@@ -1802,7 +1819,8 @@ export default function PathwayWindow() {
                       </div>
                       {(activeCustomer.acknowledgementNumber || activeCustomer.applicationNumber) && (
                         <button
-                          onClick={() => handleCopy(activeCustomer.acknowledgementNumber || activeCustomer.applicationNumber!, "acknowledgementNumber")}
+                          type="button"
+                          onClick={(e) => handleCopy(activeCustomer.acknowledgementNumber || activeCustomer.applicationNumber!, "acknowledgementNumber", e.currentTarget)}
                           className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
                           title="Copy Acknowledgement Number"
                         >
@@ -1826,10 +1844,11 @@ export default function PathwayWindow() {
                       </span>
                       {activeCustomer.applicationNumber && (
                         <button
-                          onClick={() =>
-                            handleCopy(activeCustomer.applicationNumber!, "appNum")
+                          type="button"
+                          onClick={(e) =>
+                            handleCopy(activeCustomer.applicationNumber!, "appNum", e.currentTarget)
                           }
-                          className="p-1 text-slate-400 hover:text-slate-600"
+                          className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
                           title="Copy Application Number"
                         >
                           {copiedField === "appNum" ? <Check size={12} /> : <Copy size={12} />}
