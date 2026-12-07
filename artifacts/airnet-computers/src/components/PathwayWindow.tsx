@@ -187,6 +187,61 @@ export default function PathwayWindow() {
   const normalWindowRef = useRef<HTMLDivElement>(null);
   const minimizedWindowRef = useRef<HTMLDivElement>(null);
 
+  // Live viewport and container dimensions for container-first responsive breakpoints
+  const [viewportSize, setViewportSize] = useState<{ width: number; height: number }>(() =>
+    typeof window !== "undefined"
+      ? { width: window.innerWidth, height: window.innerHeight }
+      : { width: 1280, height: 800 }
+  );
+  const [measuredNormalSize, setMeasuredNormalSize] = useState<{ width: number; height: number } | null>(null);
+  const [measuredMinSize, setMeasuredMinSize] = useState<{ width: number; height: number } | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onResize = () => {
+      setViewportSize({ width: window.innerWidth, height: window.innerHeight });
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    const observers: ResizeObserver[] = [];
+
+    if (normalWindowRef.current) {
+      const el = normalWindowRef.current;
+      const update = () => {
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          setMeasuredNormalSize({ width: Math.round(rect.width), height: Math.round(rect.height) });
+        }
+      };
+      update();
+      const ro = new ResizeObserver(update);
+      ro.observe(el);
+      observers.push(ro);
+    }
+
+    if (minimizedWindowRef.current) {
+      const el = minimizedWindowRef.current;
+      const update = () => {
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          setMeasuredMinSize({ width: Math.round(rect.width), height: Math.round(rect.height) });
+        }
+      };
+      update();
+      const ro = new ResizeObserver(update);
+      ro.observe(el);
+      observers.push(ro);
+    }
+
+    return () => {
+      observers.forEach((o) => o.disconnect());
+    };
+  }, [isOpen, isMinimized, isMaximized]);
+
   // Position and Size tracking refs (avoids re-rendering huge tree 120 times/sec during drags)
   const currentPosRef = useRef({ x: windowPosition.x, y: windowPosition.y });
   useEffect(() => {
@@ -383,8 +438,10 @@ export default function PathwayWindow() {
     const origW = isMinimized ? currentMinSizeRef.current.width : currentSizeRef.current.width;
     const origH = isMinimized ? currentMinSizeRef.current.height : currentSizeRef.current.height;
 
-    const minW = isMinimized ? 280 : 380;
-    const minH = isMinimized ? 52 : 300;
+    const minW = isMinimized
+      ? Math.min(240, Math.max(200, window.innerWidth - 16))
+      : Math.min(280, Math.max(240, window.innerWidth - 16));
+    const minH = isMinimized ? 52 : Math.min(260, Math.max(220, window.innerHeight - 16));
     const maxW = isMinimized ? 760 : Math.max(minW, window.innerWidth);
     const maxH = isMinimized ? 220 : Math.max(minH, window.innerHeight);
 
@@ -557,6 +614,41 @@ export default function PathwayWindow() {
     );
   }
 
+  const effectiveNormalW = Math.max(
+    Math.min(280, Math.max(220, viewportSize.width - 12)),
+    Math.min(windowSize.width, viewportSize.width - 12)
+  );
+  const effectiveNormalH = Math.max(
+    Math.min(260, Math.max(200, viewportSize.height - 12)),
+    Math.min(windowSize.height, viewportSize.height - 12)
+  );
+  const effectiveMinW = Math.max(
+    Math.min(240, Math.max(200, viewportSize.width - 12)),
+    Math.min(minimizedSize.width, viewportSize.width - 12)
+  );
+  const effectiveMinH = Math.max(52, Math.min(minimizedSize.height, viewportSize.height - 12));
+
+  const containerW = isMaximized
+    ? Math.max(240, viewportSize.width - 20)
+    : measuredNormalSize?.width || effectiveNormalW;
+  const containerH = isMaximized
+    ? Math.max(220, viewportSize.height - 20)
+    : measuredNormalSize?.height || effectiveNormalH;
+
+  // Container-based responsive breakpoints (works identically in floating windows & resized viewports)
+  const isCompactWidth = containerW < 520;
+  const isVeryNarrow = containerW < 420;
+  const isUltraNarrow = containerW < 350;
+  const isShortHeight = containerH < 460;
+  const isCompactMode = isCompactWidth || isShortHeight;
+  const isSingleColDetails = containerW < 460;
+
+  useEffect(() => {
+    if (isCompactMode && showSettingsPopover) {
+      setShowSettingsPopover(false);
+    }
+  }, [isCompactMode, showSettingsPopover]);
+
   if (!isOpen) return null;
 
   // Filter customers for dropdown switcher
@@ -576,15 +668,24 @@ export default function PathwayWindow() {
   // 1. MINIMIZED STATE: Compact, Multi-Directional Resizable Floating Desktop Panel
   // =========================================================================
   if (isMinimized) {
+    const minPanelW = measuredMinSize?.width || effectiveMinW;
+    const minPanelH = measuredMinSize?.height || effectiveMinH;
+    const isCompactMin = minPanelW < 340;
+    const isUltraCompactMin = minPanelW < 290;
+    const minPosX = Math.max(0, Math.min(Math.max(0, viewportSize.width - effectiveMinW), windowPosition.x));
+    const minPosY = Math.max(0, Math.min(Math.max(0, viewportSize.height - effectiveMinH), windowPosition.y));
+
     return (
       <div
         ref={minimizedWindowRef}
         style={{
           position: "fixed",
-          left: `${windowPosition.x}px`,
-          top: `${windowPosition.y}px`,
-          width: `${minimizedSize.width}px`,
-          height: `${minimizedSize.height}px`,
+          left: `${minPosX}px`,
+          top: `${minPosY}px`,
+          width: `${effectiveMinW}px`,
+          height: `${effectiveMinH}px`,
+          maxWidth: "calc(100vw - 12px)",
+          maxHeight: "calc(100vh - 12px)",
           zIndex: 9999,
           transition: isProgrammaticMove
             ? "left 0.25s cubic-bezier(0.16, 1, 0.3, 1), top 0.25s cubic-bezier(0.16, 1, 0.3, 1), width 0.2s ease, height 0.2s ease"
@@ -656,41 +757,43 @@ export default function PathwayWindow() {
           }`}
           title={isLocked ? "Position Locked (Click Lock icon to unlock)" : "Drag to reposition minimized Pathway floating panel"}
         >
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <div className="w-7 h-7 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shrink-0 shadow-md">
               <Route className="w-3.5 h-3.5 text-white" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="font-bold text-xs truncate max-w-[120px]">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="font-bold text-xs truncate">
                   {activeCustomer ? activeCustomer.customerName : "Pathway Panel"}
                 </span>
-                {activeCustomer?.customerId && (
-                  <span className="text-[10px] font-mono bg-blue-500/30 text-cyan-200 px-1 py-0.2 rounded border border-cyan-400/30">
+                {!isUltraCompactMin && activeCustomer?.customerId && (
+                  <span className="text-[10px] font-mono bg-blue-500/30 text-cyan-200 px-1 py-0.2 rounded border border-cyan-400/30 shrink-0">
                     {activeCustomer.customerId}
                   </span>
                 )}
-                {isLocked && (
-                  <span className="text-[9px] bg-amber-500/30 text-amber-300 border border-amber-400/40 px-1 py-0.2 rounded flex items-center gap-0.5">
+                {!isUltraCompactMin && isLocked && (
+                  <span className="text-[9px] bg-amber-500/30 text-amber-300 border border-amber-400/40 px-1 py-0.2 rounded flex items-center gap-0.5 shrink-0">
                     <Lock size={9} />
                     <span>Locked</span>
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-1.5 text-[11px] text-cyan-200/80 truncate">
-                <span className="truncate">{activeCustomer ? activeCustomer.serviceName : "No customer selected"}</span>
-                {showDateTime && (
-                  <>
-                    <span className="text-white/40">•</span>
-                    <span className="font-mono text-emerald-300 font-bold">{formattedTime}</span>
-                  </>
-                )}
-              </div>
+              {minPanelH >= 64 && (
+                <div className="flex items-center gap-1.5 text-[11px] text-cyan-200/80 truncate min-w-0">
+                  <span className="truncate">{activeCustomer ? activeCustomer.serviceName : "No customer selected"}</span>
+                  {showDateTime && !isCompactMin && (
+                    <>
+                      <span className="text-white/40 shrink-0">•</span>
+                      <span className="font-mono text-emerald-300 font-bold shrink-0">{formattedTime}</span>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
           {/* Action buttons (non-draggable) */}
-          <div className="flex items-center gap-1 shrink-0" data-no-drag>
+          <div className={`flex items-center shrink-0 ${isCompactMin ? "gap-0.5" : "gap-1"}`} data-no-drag>
             {/* Float Over Other Websites (PiP / Popout) */}
             <button
               type="button"
@@ -701,15 +804,17 @@ export default function PathwayWindow() {
               <ExternalLink className="w-3.5 h-3.5" />
             </button>
 
-            {/* Switch Side Button (Left ↔ Right) */}
-            <button
-              type="button"
-              onClick={handleSwitchSide}
-              className="p-1.5 text-cyan-200 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer"
-              title="Switch Side (Move Left ↔ Right)"
-            >
-              <ArrowLeftRight className="w-3.5 h-3.5" />
-            </button>
+            {/* Switch Side Button (Left ↔ Right) - hidden automatically when minimized panel is compact */}
+            {!isCompactMin && (
+              <button
+                type="button"
+                onClick={handleSwitchSide}
+                className="p-1.5 text-cyan-200 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer"
+                title="Switch Side (Move Left ↔ Right)"
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5" />
+              </button>
+            )}
 
             {/* Lock Toggle Button */}
             <button
@@ -763,22 +868,27 @@ export default function PathwayWindow() {
   // =========================================================================
   // 2. NORMAL / MAXIMIZED STATE: Full Draggable & Resizable Desktop Window
   // =========================================================================
+  const normalPosX = Math.max(0, Math.min(Math.max(0, viewportSize.width - effectiveNormalW), windowPosition.x));
+  const normalPosY = Math.max(0, Math.min(Math.max(0, viewportSize.height - effectiveNormalH), windowPosition.y));
+
   const windowStyles: React.CSSProperties = isMaximized
     ? {
         position: "fixed",
-        top: "10px",
-        left: "10px",
-        width: "calc(100vw - 20px)",
-        height: "calc(100vh - 20px)",
+        top: viewportSize.width < 500 ? "6px" : "10px",
+        left: viewportSize.width < 500 ? "6px" : "10px",
+        width: viewportSize.width < 500 ? "calc(100vw - 12px)" : "calc(100vw - 20px)",
+        height: viewportSize.width < 500 ? "calc(100vh - 12px)" : "calc(100vh - 20px)",
         zIndex: 9999,
         transition: "all 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
       }
     : {
         position: "fixed",
-        top: `${windowPosition.y}px`,
-        left: `${windowPosition.x}px`,
-        width: `${windowSize.width}px`,
-        height: `${windowSize.height}px`,
+        top: `${normalPosY}px`,
+        left: `${normalPosX}px`,
+        width: `${effectiveNormalW}px`,
+        height: `${effectiveNormalH}px`,
+        maxWidth: "calc(100vw - 12px)",
+        maxHeight: "calc(100vh - 12px)",
         zIndex: 9999,
         transition: isProgrammaticMove
           ? "left 0.25s cubic-bezier(0.16, 1, 0.3, 1), top 0.25s cubic-bezier(0.16, 1, 0.3, 1), width 0.2s ease, height 0.2s ease"
@@ -859,7 +969,9 @@ export default function PathwayWindow() {
       <div
         onPointerDown={handlePointerDownDrag}
         onDoubleClick={toggleFullHeight}
-        className={`bg-gradient-to-r from-[#022349] via-[#032e60] to-[#044085] text-white px-3.5 py-2.5 flex items-center justify-between border-b border-[#1e4b75] shrink-0 select-none ${
+        className={`bg-gradient-to-r from-[#022349] via-[#032e60] to-[#044085] text-white flex items-center justify-between gap-2 border-b border-[#1e4b75] shrink-0 select-none ${
+          isVeryNarrow ? "px-2.5 py-2" : "px-3.5 py-2.5"
+        } ${
           isLocked || isMaximized ? "cursor-default" : "cursor-grab active:cursor-grabbing"
         }`}
         title={
@@ -871,57 +983,67 @@ export default function PathwayWindow() {
         }
       >
         {/* Brand & Active Info */}
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
           <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-cyan-500 to-blue-500 flex items-center justify-center shrink-0 shadow-sm">
             <Route className="w-4 h-4 text-white" />
           </div>
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="font-bold text-sm tracking-tight text-white flex items-center gap-1.5">
-              Pathway
-              <span className="text-[10px] font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 px-1.5 py-0.2 rounded">
-                Dossier
+          <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
+            {!isUltraNarrow && (
+              <span className="font-bold text-sm tracking-tight text-white flex items-center gap-1.5 shrink-0">
+                <span>Pathway</span>
+                {containerW >= 640 && (
+                  <span className="text-[10px] font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 px-1.5 py-0.2 rounded">
+                    Dossier
+                  </span>
+                )}
               </span>
-            </span>
+            )}
 
             {/* Position Lock Status Badge */}
-            {isLocked && (
-              <span className="text-[10px] bg-amber-500/25 text-amber-300 border border-amber-400/40 px-1.5 py-0.2 rounded font-semibold flex items-center gap-1 shadow-xs animate-in fade-in duration-200">
+            {isLocked && containerW >= 620 && (
+              <span className="text-[10px] bg-amber-500/25 text-amber-300 border border-amber-400/40 px-1.5 py-0.2 rounded font-semibold flex items-center gap-1 shadow-xs animate-in fade-in duration-200 shrink-0">
                 <Lock size={10} className="text-amber-300" />
                 <span>Locked</span>
               </span>
             )}
 
-            <span className="text-white/30 hidden sm:inline">•</span>
-            <span className="text-xs text-blue-200/90 truncate hidden sm:inline font-medium">
+            {!isUltraNarrow && <span className="text-white/30 shrink-0">•</span>}
+            <span
+              className="text-xs text-blue-200/95 truncate font-semibold min-w-0 flex-1"
+              title={activeCustomer ? activeCustomer.customerName : "Customer Window"}
+            >
               {activeCustomer ? `${activeCustomer.customerName}` : "Customer Window"}
             </span>
           </div>
         </div>
 
         {/* Customer Quick Selector & Window Action Buttons (Non-draggable) */}
-        <div className="flex items-center gap-1.5 shrink-0" data-no-drag>
-          {/* Website Tab Switcher Pill & Dropdown */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setShowTabSwitcherDropdown(!showTabSwitcherDropdown);
-                setShowCustomerDropdown(false);
-                setShowSettingsPopover(false);
-              }}
-              className="flex items-center gap-1 px-2 py-1 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 rounded-lg text-xs font-semibold border border-cyan-400/30 transition-colors cursor-pointer"
-              title={`Active Tab: ${currentTabLabel} • Click to switch website tab`}
-            >
-              <Compass className="w-3.5 h-3.5 text-cyan-300" />
-              <span className="hidden lg:inline max-w-[100px] truncate">{currentTabLabel}</span>
-              <ChevronDown className="w-3 h-3 text-cyan-300" />
-            </button>
-
-            {showTabSwitcherDropdown && (
-              <div
-                className="absolute right-0 mt-1.5 w-60 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-200 z-50 p-2 overflow-hidden animate-in fade-in zoom-in-95 duration-100"
-                onClick={(e) => e.stopPropagation()}
+        <div className={`flex items-center shrink-0 ${isVeryNarrow ? "gap-0.5" : containerW < 680 ? "gap-1" : "gap-1.5"}`} data-no-drag>
+          {/* Website Tab Switcher Pill & Dropdown - auto-collapsed in very narrow mode */}
+          {!isUltraNarrow && (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowTabSwitcherDropdown(!showTabSwitcherDropdown);
+                  setShowCustomerDropdown(false);
+                  setShowSettingsPopover(false);
+                }}
+                className="flex items-center gap-1 px-2 py-1 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 rounded-lg text-xs font-semibold border border-cyan-400/30 transition-colors cursor-pointer"
+                title={`Active Tab: ${currentTabLabel} • Click to switch website tab`}
               >
+                <Compass className="w-3.5 h-3.5 text-cyan-300" />
+                {containerW >= 680 && (
+                  <span className="max-w-[100px] truncate">{currentTabLabel}</span>
+                )}
+                {!isVeryNarrow && <ChevronDown className="w-3 h-3 text-cyan-300" />}
+              </button>
+
+              {showTabSwitcherDropdown && (
+                <div
+                  className="absolute right-0 mt-1.5 w-[min(15rem,calc(100vw-24px))] bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-200 z-50 p-2 overflow-hidden animate-in fade-in zoom-in-95 duration-100"
+                  onClick={(e) => e.stopPropagation()}
+                >
                 <div className="px-2 py-1.5 border-b border-slate-100 flex items-center justify-between">
                   <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Switch Website Tab</span>
                   <span className="text-[10px] bg-blue-100 text-blue-700 font-bold px-1.5 py-0.2 rounded">Tabs</span>
@@ -951,6 +1073,7 @@ export default function PathwayWindow() {
               </div>
             )}
           </div>
+          )}
 
           {/* Customer Switcher Trigger */}
           <div className="relative">
@@ -961,20 +1084,22 @@ export default function PathwayWindow() {
                 setShowTabSwitcherDropdown(false);
                 setShowSettingsPopover(false);
               }}
-              className="flex items-center gap-1.5 px-2 py-1 bg-white/10 hover:bg-white/20 text-cyan-100 rounded-lg text-xs font-medium transition-colors border border-white/10 cursor-pointer"
+              className="flex items-center gap-1 px-2 py-1 bg-white/10 hover:bg-white/20 text-cyan-100 rounded-lg text-xs font-medium transition-colors border border-white/10 cursor-pointer"
               title="Switch Active Customer"
             >
               <User className="w-3.5 h-3.5 text-cyan-300" />
-              <span className="hidden md:inline max-w-[100px] truncate">
-                {activeCustomer ? activeCustomer.customerName : "Select Customer"}
-              </span>
-              <ChevronDown className="w-3 h-3 text-cyan-300" />
+              {containerW >= 620 && (
+                <span className="max-w-[100px] truncate">
+                  {activeCustomer ? activeCustomer.customerName : "Select Customer"}
+                </span>
+              )}
+              {!isVeryNarrow && <ChevronDown className="w-3 h-3 text-cyan-300" />}
             </button>
 
             {/* Customer Switcher Dropdown */}
             {showCustomerDropdown && (
               <div
-                className="absolute right-0 mt-1.5 w-72 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-200 z-50 p-2 overflow-hidden animate-in fade-in zoom-in-95 duration-100"
+                className="absolute right-0 mt-1.5 w-[min(18rem,calc(100vw-24px))] bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-200 z-50 p-2 overflow-hidden animate-in fade-in zoom-in-95 duration-100"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="relative mb-2">
@@ -1063,36 +1188,39 @@ export default function PathwayWindow() {
             {isLocked ? <Lock className="w-3.5 h-3.5 text-amber-300" /> : <Unlock className="w-3.5 h-3.5" />}
           </button>
 
-          {/* Date & Time Toggle Button */}
-          <button
-            type="button"
-            onClick={toggleDateTime}
-            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-              showDateTime
-                ? "bg-cyan-500/20 text-cyan-200 border border-cyan-400/30"
-                : "text-white/40 hover:text-white hover:bg-white/10"
-            }`}
-            title={showDateTime ? "Hide Live Date & Time Ribbon" : "Show Live Date & Time Ribbon"}
-          >
-            <Clock className="w-3.5 h-3.5" />
-          </button>
-
-          {/* Settings Popover Trigger */}
-          <div className="relative">
+          {/* Date & Time Toggle Button (non-essential in compact mode) */}
+          {!isCompactMode && (
             <button
               type="button"
-              onClick={() => setShowSettingsPopover(!showSettingsPopover)}
-              className="p-1.5 text-cyan-200 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer"
-              title="Pathway Window Settings"
+              onClick={toggleDateTime}
+              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                showDateTime
+                  ? "bg-cyan-500/20 text-cyan-200 border border-cyan-400/30"
+                  : "text-white/40 hover:text-white hover:bg-white/10"
+              }`}
+              title={showDateTime ? "Hide Live Date & Time Ribbon" : "Show Live Date & Time Ribbon"}
             >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <Clock className="w-3.5 h-3.5" />
             </button>
+          )}
 
-            {showSettingsPopover && (
-              <div
-                className="absolute right-0 mt-1.5 w-64 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-200 z-50 p-3 text-xs"
-                onClick={(e) => e.stopPropagation()}
+          {/* Settings Popover Trigger (automatically hidden in compact / shrunk mode) */}
+          {!isCompactMode && (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowSettingsPopover(!showSettingsPopover)}
+                className="p-1.5 text-cyan-200 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer"
+                title="Pathway Window Settings"
               >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+              </button>
+
+              {showSettingsPopover && (
+                <div
+                  className="absolute right-0 mt-1.5 w-[min(16rem,calc(100vw-24px))] bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-200 z-50 p-3 text-xs"
+                  onClick={(e) => e.stopPropagation()}
+                >
                 <div className="font-bold text-slate-900 mb-2 border-b border-slate-100 pb-1.5 flex items-center justify-between">
                   <span>Window Settings</span>
                   <button
@@ -1242,10 +1370,11 @@ export default function PathwayWindow() {
                   </div>
                 </div>
               </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
 
-          {/* Float Over Other Websites Button (PiP / Popout) */}
+          {/* Float Over Other Websites Button (PiP / Popout) - Essential */}
           <button
             type="button"
             onClick={launchAlwaysOnTopPiP}
@@ -1255,29 +1384,33 @@ export default function PathwayWindow() {
             <ExternalLink className="w-3.5 h-3.5" />
           </button>
 
-          {/* Switch Side Button (Left ↔ Right Position) */}
-          <button
-            type="button"
-            onClick={handleSwitchSide}
-            className="p-1.5 text-cyan-200 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer"
-            title="Switch Side (Move Window Left ↔ Right)"
-          >
-            <ArrowLeftRight className="w-3.5 h-3.5" />
-          </button>
+          {/* Switch Side Button (Left ↔ Right Position) - Hidden in Compact / Shrunk Mode */}
+          {!isCompactMode && (
+            <button
+              type="button"
+              onClick={handleSwitchSide}
+              className="p-1.5 text-cyan-200 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer"
+              title="Switch Side (Move Window Left ↔ Right)"
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5" />
+            </button>
+          )}
 
-          {/* Full Screen Height Snap / Stretch Button */}
-          <button
-            type="button"
-            onClick={toggleFullHeight}
-            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-              isFullHeight
-                ? "bg-cyan-500/30 text-cyan-200 border border-cyan-400/40"
-                : "text-cyan-200 hover:text-white hover:bg-white/10"
-            }`}
-            title={isFullHeight ? "Restore Window Height" : "Expand Upward to Full Screen Height (or double-click title bar)"}
-          >
-            <ArrowUpDown className="w-3.5 h-3.5" />
-          </button>
+          {/* Full Screen Height Snap / Expand Upward & Downward Button - Hidden in Compact / Shrunk Mode */}
+          {!isCompactMode && (
+            <button
+              type="button"
+              onClick={toggleFullHeight}
+              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                isFullHeight
+                  ? "bg-cyan-500/30 text-cyan-200 border border-cyan-400/40"
+                  : "text-cyan-200 hover:text-white hover:bg-white/10"
+              }`}
+              title={isFullHeight ? "Restore Window Height" : "Expand Upward to Full Screen Height (or double-click title bar)"}
+            >
+              <ArrowUpDown className="w-3.5 h-3.5" />
+            </button>
+          )}
 
           {/* Minimize Button */}
           <button
@@ -1318,21 +1451,25 @@ export default function PathwayWindow() {
       {/* =====================================================================
           LIVE DATE & TIME STATUS RIBBON (Interactive & Option-Driven)
          ===================================================================== */}
-      {showDateTime && (
-        <div className="bg-[#021c3b] border-b border-blue-900/40 px-3.5 py-1.5 flex items-center justify-between text-[11px] text-cyan-100 shrink-0 select-none animate-in fade-in duration-200">
-          <div className="flex items-center gap-2 flex-wrap">
+      {showDateTime && containerH >= 410 && (
+        <div
+          className={`bg-[#021c3b] border-b border-blue-900/40 flex items-center justify-between gap-2 text-[11px] text-cyan-100 shrink-0 select-none animate-in fade-in duration-200 ${
+            isVeryNarrow ? "px-2.5 py-1" : "px-3.5 py-1.5"
+          }`}
+        >
+          <div className="flex items-center gap-2 flex-wrap min-w-0">
             <div className="flex items-center gap-1.5 text-cyan-200">
               <Calendar className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
               <span className="font-semibold text-white">{formattedDate}</span>
             </div>
-            <span className="text-white/30 hidden sm:inline">•</span>
+            {!isVeryNarrow && <span className="text-white/30">•</span>}
             <div className="flex items-center gap-1.5 font-mono font-bold text-emerald-300 bg-emerald-950/70 border border-emerald-500/30 px-2 py-0.5 rounded-md shadow-2xs">
               <Clock className="w-3 h-3 text-emerald-400 shrink-0 animate-pulse" />
               <span>{formattedTime}</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {isLocked ? (
               <button
                 type="button"
@@ -1341,13 +1478,13 @@ export default function PathwayWindow() {
                 title="Position is locked. Click to unlock."
               >
                 <Lock className="w-2.5 h-2.5" />
-                <span>Locked Position</span>
+                <span>{isVeryNarrow ? "Locked" : "Locked Position"}</span>
               </button>
-            ) : (
-              <span className="text-[10px] text-cyan-300/80 font-medium hidden sm:inline">
+            ) : !isCompactMode ? (
+              <span className="text-[10px] text-cyan-300/80 font-medium">
                 ↔ 8-Direction Stretch Ready
               </span>
-            )}
+            ) : null}
           </div>
         </div>
       )}
@@ -1356,12 +1493,20 @@ export default function PathwayWindow() {
           CUSTOMER PROFILE & WORKING SERVICE HERO HEADER
          ===================================================================== */}
       {activeCustomer ? (
-        <div className="bg-slate-50 border-b border-slate-200 p-3.5 shrink-0">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div
+          className={`bg-slate-50 border-b border-slate-200 shrink-0 ${
+            isShortHeight || isVeryNarrow ? "p-2.5" : "p-3.5"
+          }`}
+        >
+          <div
+            className={`flex gap-2 ${
+              containerW >= 410 ? "flex-row items-center justify-between" : "flex-col items-start"
+            }`}
+          >
             {/* Left: Customer Name, ID, Service */}
-            <div>
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-base font-bold text-slate-900 tracking-tight">
+                <h3 className={`font-bold text-slate-900 tracking-tight ${isVeryNarrow ? "text-sm" : "text-base"}`}>
                   {activeCustomer.customerName}
                 </h3>
                 <span className="bg-blue-100 text-blue-800 text-xs font-mono font-bold px-2 py-0.5 rounded-md border border-blue-200 flex items-center gap-1">
@@ -1393,7 +1538,7 @@ export default function PathwayWindow() {
 
               {/* Working Service Highlight */}
               <div className="flex items-center gap-2 mt-1 text-xs text-slate-600 flex-wrap">
-                <span className="font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
+                <span className="font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-100 max-w-full truncate">
                   {activeCustomer.serviceName}
                 </span>
 
@@ -1404,7 +1549,7 @@ export default function PathwayWindow() {
                     <button
                       type="button"
                       onClick={(e) => handleCopy(activeCustomer.mobileNumber, "phone", e.currentTarget)}
-                      className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                      className="hover:text-slate-600 text-slate-400 cursor-pointer"
                       title="Copy Mobile Number"
                     >
                       {copiedField === "phone" ? <Check size={11} /> : <Copy size={11} />}
@@ -1424,31 +1569,33 @@ export default function PathwayWindow() {
             </div>
 
             {/* Right: Progress Meter */}
-            <div className="sm:text-right shrink-0">
+            <div className={`shrink-0 ${containerW >= 410 ? "text-right" : "flex items-center gap-2"}`}>
               <div className="text-xs text-slate-500 font-medium">Processing Status</div>
-              <div className="text-lg font-extrabold text-[#032e60]">
+              <div className={`font-extrabold text-[#032e60] ${isShortHeight ? "text-sm" : "text-lg"}`}>
                 {activeCustomer.progressPercent ?? 20}%
               </div>
             </div>
           </div>
 
           {/* Progress bar */}
-          <div className="w-full bg-slate-200 rounded-full h-1.5 mt-2.5 overflow-hidden">
+          <div className={`w-full bg-slate-200 rounded-full h-1.5 overflow-hidden ${isShortHeight ? "mt-1.5" : "mt-2.5"}`}>
             <div
               className="bg-gradient-to-r from-blue-600 via-cyan-500 to-emerald-500 h-full rounded-full transition-all duration-300"
               style={{ width: `${activeCustomer.progressPercent ?? 20}%` }}
             />
           </div>
 
-          {/* Current Step Banner */}
-          <div className="mt-2 flex items-center justify-between text-xs text-slate-600 bg-white p-2 rounded-lg border border-slate-200">
-            <span className="font-semibold text-slate-500 uppercase tracking-wide text-[10px]">
-              Current Stage:
-            </span>
-            <span className="font-bold text-slate-800 truncate ml-2">
-              {activeCustomer.currentStep || "Application Received"}
-            </span>
-          </div>
+          {/* Current Step Banner (hidden at very short heights to keep content scrollable) */}
+          {containerH >= 390 && (
+            <div className="mt-2 flex items-center justify-between text-xs text-slate-600 bg-white p-2 rounded-lg border border-slate-200">
+              <span className="font-semibold text-slate-500 uppercase tracking-wide text-[10px] shrink-0">
+                Current Stage:
+              </span>
+              <span className="font-bold text-slate-800 truncate ml-2">
+                {activeCustomer.currentStep || "Application Received"}
+              </span>
+            </div>
+          )}
         </div>
       ) : (
         <div className="p-6 text-center bg-slate-50 border-b border-slate-200">
@@ -1464,18 +1611,22 @@ export default function PathwayWindow() {
       {/* =====================================================================
           TAB NAVIGATION
          ===================================================================== */}
-      <div className="flex border-b border-slate-200 bg-white px-3.5 pt-2 gap-2 shrink-0">
+      <div
+        className={`flex border-b border-slate-200 bg-white pt-2 shrink-0 overflow-x-auto ${
+          isVeryNarrow ? "px-2.5 gap-3" : "px-3.5 gap-2"
+        }`}
+      >
         <button
           type="button"
           onClick={() => setActiveTab("flow")}
-          className={`pb-2 text-xs font-bold transition-colors border-b-2 flex items-center gap-1.5 cursor-pointer ${
+          className={`pb-2 text-xs font-bold transition-colors border-b-2 flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap ${
             activeTab === "flow"
               ? "border-blue-600 text-blue-600"
               : "border-transparent text-slate-500 hover:text-slate-800"
           }`}
         >
           <Route className="w-3.5 h-3.5" />
-          <span>Stage Pathway</span>
+          <span>{isUltraNarrow ? "Stage" : "Stage Pathway"}</span>
           {activeCustomer?.steps && (
             <span className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded-full font-semibold">
               {activeCustomer.steps.length}
@@ -1486,27 +1637,27 @@ export default function PathwayWindow() {
         <button
           type="button"
           onClick={() => setActiveTab("details")}
-          className={`pb-2 text-xs font-bold transition-colors border-b-2 flex items-center gap-1.5 cursor-pointer ${
+          className={`pb-2 text-xs font-bold transition-colors border-b-2 flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap ${
             activeTab === "details"
               ? "border-blue-600 text-blue-600"
               : "border-transparent text-slate-500 hover:text-slate-800"
           }`}
         >
           <FileText className="w-3.5 h-3.5" />
-          <span>Forms & Details</span>
+          <span>{isUltraNarrow ? "Details" : "Forms & Details"}</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("documents")}
-          className={`pb-2 text-xs font-bold transition-colors border-b-2 flex items-center gap-1.5 cursor-pointer ${
+          className={`pb-2 text-xs font-bold transition-colors border-b-2 flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap ${
             activeTab === "documents"
               ? "border-blue-600 text-blue-600"
               : "border-transparent text-slate-500 hover:text-slate-800"
           }`}
         >
           <FolderOpen className="w-3.5 h-3.5" />
-          <span>Documents</span>
+          <span>{isUltraNarrow ? "Docs" : "Documents"}</span>
           {activeCustomer?.documents && (
             <span className="text-[10px] bg-indigo-100 text-indigo-700 px-1.5 py-0.2 rounded-full font-semibold">
               {activeCustomer.documents.length}
@@ -1518,7 +1669,7 @@ export default function PathwayWindow() {
       {/* =====================================================================
           SCROLLABLE TAB CONTENT AREA
          ===================================================================== */}
-      <div className="flex-1 overflow-y-auto p-4 custom-scrollbar bg-slate-50/50">
+      <div className={`flex-1 min-h-0 overflow-y-auto custom-scrollbar bg-slate-50/50 ${isVeryNarrow || isShortHeight ? "p-2.5" : "p-4"}`}>
         {activeCustomer ? (
           <>
             {/* TAB 1: STAGE PATHWAY (Visual Step Pipeline) */}
@@ -1672,7 +1823,7 @@ export default function PathwayWindow() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                  <div className={`grid gap-2 text-xs ${isSingleColDetails ? "grid-cols-1" : "grid-cols-2"}`}>
                     {/* 1. Customer ID */}
                     <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100 flex items-center justify-between">
                       <div className="min-w-0 flex-1">
@@ -1887,8 +2038,12 @@ export default function PathwayWindow() {
                       )}
                     </div>
 
-                    {/* 9. Acknowledgement Number (Full width on sm) */}
-                    <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100 sm:col-span-2 flex items-center justify-between">
+                    {/* 9. Acknowledgement Number (Full width when 2-col) */}
+                    <div
+                      className={`bg-slate-50 p-2.5 rounded-lg border border-slate-100 flex items-center justify-between ${
+                        !isSingleColDetails ? "col-span-2" : ""
+                      }`}
+                    >
                       <div className="min-w-0 flex-1">
                         <span className="text-[10px] text-slate-400 font-bold uppercase block">Acknowledgement / Application Number</span>
                         <span className={`font-mono text-xs truncate block mt-0.5 ${(activeCustomer.acknowledgementNumber || activeCustomer.applicationNumber) ? "font-bold text-slate-900" : "text-slate-400 italic"}`}>
@@ -1915,7 +2070,7 @@ export default function PathwayWindow() {
                 </div>
 
                 {/* Additional Service Metadata */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className={`grid gap-2.5 ${containerW >= 440 ? "grid-cols-2" : "grid-cols-1"}`}>
                   {/* Application / Acknowledgement Number */}
                   <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
                     <span className="text-[10px] text-slate-400 font-bold uppercase block">
@@ -2089,15 +2244,21 @@ export default function PathwayWindow() {
       {/* =====================================================================
           FOOTER (Protected Integration Banner & Multi-Direction Indicator)
          ===================================================================== */}
-      <div className="bg-slate-100 border-t border-slate-200 px-3.5 py-2 flex items-center justify-between text-[11px] text-slate-500 shrink-0 select-none">
-        <div className="flex items-center gap-1.5">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-          <span className="font-semibold text-slate-600">
+      <div
+        className={`bg-slate-100 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500 shrink-0 select-none ${
+          isVeryNarrow || isShortHeight ? "px-2.5 py-1.5" : "px-3.5 py-2"
+        }`}
+      >
+        <div className="flex items-center gap-1.5 min-w-0">
+          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+          <span className="font-semibold text-slate-600 truncate">
             Secure Read-Only Integration
           </span>
-          <span className="text-slate-400 hidden sm:inline">
-            (Website records protected & unmodified)
-          </span>
+          {!isCompactWidth && (
+            <span className="text-slate-400 truncate">
+              (Website records protected & unmodified)
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-2">

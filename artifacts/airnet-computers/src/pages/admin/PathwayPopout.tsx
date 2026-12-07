@@ -117,6 +117,25 @@ export function PathwayPopoutView({
   const containerRef = useRef<HTMLDivElement>(null);
   const copyTimerRef = useRef<number | null>(null);
   const copyErrorTimerRef = useRef<number | null>(null);
+  const [popoutSize, setPopoutSize] = useState<{ width: number; height: number }>({
+    width: 580,
+    height: 680,
+  });
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const updateSize = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setPopoutSize({ width: Math.round(rect.width), height: Math.round(rect.height) });
+      }
+    };
+    updateSize();
+    const ro = new ResizeObserver(updateSize);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   // Always resolve against the latest saved customer record
   const currentCustomer: PathwayCustomer | null =
@@ -218,21 +237,27 @@ export function PathwayPopoutView({
   return (
     <div ref={containerRef} className="h-screen overflow-hidden bg-slate-100 flex flex-col font-sans text-slate-800">
       {/* Popout Header */}
-      <header className="bg-gradient-to-r from-[#022349] via-[#032e60] to-[#044085] text-white p-3 flex items-center justify-between shadow-md shrink-0">
-        <div className="flex items-center gap-2.5">
+      <header className="bg-gradient-to-r from-[#022349] via-[#032e60] to-[#044085] text-white p-3 flex items-center justify-between gap-2 shadow-md shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-cyan-500 to-blue-500 flex items-center justify-center shrink-0">
             <Route className="w-4 h-4 text-white" />
           </div>
-          <div>
-            <h1 className="font-bold text-sm tracking-tight flex items-center gap-1.5">
-              <span>Airnet Pathway</span>
-              <span className="text-[10px] font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 px-1.5 py-0.2 rounded">
-                Popout Companion
+          <div className="min-w-0 flex-1">
+            <h1 className="font-bold text-sm tracking-tight flex items-center gap-1.5 min-w-0">
+              <span className="truncate">
+                {popoutSize.width < 360 && activeCustomer ? activeCustomer.customerName : "Airnet Pathway"}
               </span>
+              {popoutSize.width >= 380 && (
+                <span className="text-[10px] font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 px-1.5 py-0.2 rounded shrink-0">
+                  Popout Companion
+                </span>
+              )}
             </h1>
-            <p className="text-[10px] text-blue-200/80">
-              Floating dossier for external websites & government portals
-            </p>
+            {popoutSize.width >= 380 && (
+              <p className="text-[10px] text-blue-200/80 truncate">
+                Floating dossier for external websites & government portals
+              </p>
+            )}
           </div>
         </div>
 
@@ -367,48 +392,48 @@ export function PathwayPopoutView({
       )}
 
       {/* Internal Tabs */}
-      <div className="flex border-b border-slate-200 bg-white px-3 pt-2 gap-2 shrink-0">
+      <div className="flex border-b border-slate-200 bg-white px-2 pt-2 gap-2 shrink-0 overflow-x-auto">
         <button
           type="button"
           onClick={() => setActiveTab("flow")}
-          className={`pb-2 text-xs font-bold transition-colors border-b-2 flex items-center gap-1.5 cursor-pointer ${
+          className={`pb-2 text-[11px] sm:text-xs font-bold transition-colors border-b-2 flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap ${
             activeTab === "flow" ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500"
           }`}
         >
-          <Route className="w-3.5 h-3.5" />
+          <Route className="w-3.5 h-3.5 shrink-0" />
           <span>Stage Pipeline</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("details")}
-          className={`pb-2 text-xs font-bold transition-colors border-b-2 flex items-center gap-1.5 cursor-pointer ${
+          className={`pb-2 text-[11px] sm:text-xs font-bold transition-colors border-b-2 flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap ${
             activeTab === "details" ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500"
           }`}
         >
-          <FileText className="w-3.5 h-3.5" />
+          <FileText className="w-3.5 h-3.5 shrink-0" />
           <span>Details & Form Fields</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("notes")}
-          className={`pb-2 text-xs font-bold transition-colors border-b-2 flex items-center gap-1.5 cursor-pointer ${
+          className={`pb-2 text-[11px] sm:text-xs font-bold transition-colors border-b-2 flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap ${
             activeTab === "notes" ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500"
           }`}
         >
-          <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+          <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
           <span>Notes & Scratchpad</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("documents")}
-          className={`pb-2 text-xs font-bold transition-colors border-b-2 flex items-center gap-1.5 cursor-pointer ${
+          className={`pb-2 text-[11px] sm:text-xs font-bold transition-colors border-b-2 flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap ${
             activeTab === "documents" ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500"
           }`}
         >
-          <FolderOpen className="w-3.5 h-3.5" />
+          <FolderOpen className="w-3.5 h-3.5 shrink-0" />
           <span>Documents</span>
         </button>
       </div>
@@ -461,12 +486,14 @@ export function PathwayPopoutView({
                         ✓ Copied {copiedField}
                       </span>
                     ) : (
-                      <span className="text-[10px] text-slate-400 select-none">2-Column View</span>
+                      <span className="text-[10px] text-slate-400 select-none">
+                        {popoutSize.width < 340 ? "Compact View" : "2-Column View"}
+                      </span>
                     )}
                   </div>
 
                   {/* Two-Column Forms & Details Grid */}
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className={`grid gap-2 ${popoutSize.width < 340 ? "grid-cols-1" : "grid-cols-2"}`}>
                     <CopyableFieldCard
                       label="Customer ID"
                       value={currentCustomer?.customerId}

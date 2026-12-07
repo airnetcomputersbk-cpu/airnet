@@ -529,8 +529,10 @@ export function PathwayProvider({ children }: { children: React.ReactNode }) {
     const handleResize = () => {
       if (isLocked) return;
       setWindowPosition((prev) => {
-        const currentW = isMinimized ? minimizedSize.width : windowSize.width;
-        const currentH = isMinimized ? minimizedSize.height : windowSize.height;
+        const rawW = isMinimized ? minimizedSize.width : windowSize.width;
+        const rawH = isMinimized ? minimizedSize.height : windowSize.height;
+        const currentW = Math.min(rawW, Math.max(220, window.innerWidth - 12));
+        const currentH = Math.min(rawH, Math.max(52, window.innerHeight - 12));
         const maxX = Math.max(0, window.innerWidth - currentW);
         const maxY = Math.max(0, window.innerHeight - currentH);
         return {
