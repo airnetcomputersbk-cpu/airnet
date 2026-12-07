@@ -30,6 +30,7 @@ import {
   Laptop
 } from "lucide-react";
 import { usePathway, PathwayCustomer } from "../../context/PathwayContext";
+import { copyTextToClipboard } from "../../lib/clipboard";
 
 export default function PathwayPage() {
   const {
@@ -218,12 +219,13 @@ export default function PathwayPage() {
               <div className="mt-3 flex items-center gap-2">
                 <a
                   href={bookmarkletCode}
-                  onClick={(e) => {
+                  onClick={async (e) => {
                     // Prevent normal navigation if clicked directly
                     e.preventDefault();
-                    navigator.clipboard.writeText(bookmarkletCode);
-                    setCopiedBookmarklet(true);
-                    setTimeout(() => setCopiedBookmarklet(false), 2000);
+                    if (await copyTextToClipboard(bookmarkletCode, e.currentTarget)) {
+                      setCopiedBookmarklet(true);
+                      setTimeout(() => setCopiedBookmarklet(false), 2000);
+                    }
                   }}
                   className="px-3 py-1.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white rounded-lg text-xs font-bold shadow-md cursor-grab active:cursor-grabbing inline-flex items-center gap-1.5"
                   title="Drag this button to your Bookmarks Bar (or click to copy code)"
@@ -233,10 +235,11 @@ export default function PathwayPage() {
                 </a>
                 <button
                   type="button"
-                  onClick={() => {
-                    navigator.clipboard.writeText(bookmarkletCode);
-                    setCopiedBookmarklet(true);
-                    setTimeout(() => setCopiedBookmarklet(false), 2000);
+                  onClick={async (e) => {
+                    if (await copyTextToClipboard(bookmarkletCode, e.currentTarget)) {
+                      setCopiedBookmarklet(true);
+                      setTimeout(() => setCopiedBookmarklet(false), 2000);
+                    }
                   }}
                   className="px-2.5 py-1.5 bg-white/10 hover:bg-white/20 text-cyan-200 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
                 >

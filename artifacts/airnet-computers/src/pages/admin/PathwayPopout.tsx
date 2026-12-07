@@ -37,14 +37,15 @@ function CopyableFieldCard({
   valueClassName = "text-slate-900",
 }: {
   label: string;
-  value?: string | null;
+  value?: string | number | null;
   fieldKey: string;
   copiedField: string | null;
   onCopy: (text: string, field: string, targetEl?: EventTarget | HTMLElement | null) => void;
   mono?: boolean;
   valueClassName?: string;
 }) {
-  const hasValue = Boolean(value && value.trim());
+  const rawValue = value === null || value === undefined ? "" : String(value);
+  const hasValue = rawValue.trim().length > 0;
   return (
     <div className="bg-slate-50 p-2 rounded-lg border border-slate-200/80 flex items-center justify-between gap-1.5 min-w-0">
       <div className="min-w-0 flex-1">
@@ -52,20 +53,21 @@ function CopyableFieldCard({
           {label}
         </span>
         <span
-          title={hasValue ? value! : "Not Provided"}
+          title={hasValue ? rawValue : "Not Provided"}
           className={`text-xs truncate block mt-0.5 select-text ${mono ? "font-mono" : ""} ${
             hasValue ? `font-semibold ${valueClassName}` : "text-slate-400 italic select-none"
           }`}
         >
-          {hasValue ? value : "Not Provided"}
+          {hasValue ? rawValue : "Not Provided"}
         </span>
       </div>
       {hasValue && (
         <button
           type="button"
+          onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation();
-            onCopy(value!, fieldKey, e.currentTarget);
+            onCopy(rawValue, fieldKey, e.currentTarget);
           }}
           className={`px-1.5 py-1 rounded border text-[10px] font-semibold inline-flex items-center gap-1 transition-colors shrink-0 cursor-pointer ${
             copiedField === fieldKey
@@ -110,12 +112,28 @@ export function PathwayPopoutView({
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<PopoutTab>(initialTab);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [copyError, setCopyError] = useState<string | null>(null);
   const [revealPassword, setRevealPassword] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const copyErrorTimerRef = useRef<number | null>(null);
+
+  // Always resolve against the latest saved customer record
+  const currentCustomer: PathwayCustomer | null =
+    (activeCustomer &&
+      customers.find((c) => String(c.id) === String(activeCustomer.id))) ||
+    activeCustomer;
 
   useEffect(() => {
     setActiveTab(initialTab);
   }, [initialTab]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+      if (copyErrorTimerRef.current) window.clearTimeout(copyErrorTimerRef.current);
+    };
+  }, []);
 
   // Notes & Scratchpad State
   const [noteTab, setNoteTab] = useState<"customer" | "general">("customer");
@@ -155,15 +173,30 @@ export function PathwayPopoutView({
   };
 
   const handleCopy = async (
-    text: string,
+    text: string | number | null | undefined,
     field: string,
     targetEl?: EventTarget | HTMLElement | null
   ) => {
-    if (!text) return;
-    const ok = await copyTextToClipboard(text, targetEl, containerRef.current?.ownerDocument);
+    if (text === null || text === undefined) return;
+    const rawValue = String(text);
+    if (rawValue.length === 0) return;
+
+    const ok = await copyTextToClipboard(rawValue, targetEl, containerRef.current?.ownerDocument);
     if (ok) {
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+      if (copyErrorTimerRef.current) window.clearTimeout(copyErrorTimerRef.current);
+      setCopyError(null);
       setCopiedField(field);
-      setTimeout(() => setCopiedField((prev) => (prev === field ? null : prev)), 2000);
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedField((prev) => (prev === field ? null : prev));
+      }, 2000);
+    } else {
+      if (copyErrorTimerRef.current) window.clearTimeout(copyErrorTimerRef.current);
+      setCopiedField(null);
+      setCopyError(`Could not copy ${field}. Click Copy to retry.`);
+      copyErrorTimerRef.current = window.setTimeout(() => {
+        setCopyError(null);
+      }, 3500);
     }
   };
 
@@ -262,11 +295,15 @@ export function PathwayPopoutView({
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <span className="font-bold text-sm text-slate-900 truncate">
-                  {activeCustomer.customerName}
+                  {currentCustomer?.customerName || activeCustomer.customerName}
                 </span>
                 <button
                   type="button"
-                  onClick={(e) => handleCopy(activeCustomer.customerName, "name", e.currentTarget)}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleCopy(currentCustomer?.customerName || activeCustomer.customerName, "name", e.currentTarget);
+                  }}
                   className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
                   title="Copy Customer Name"
                 >
@@ -275,15 +312,19 @@ export function PathwayPopoutView({
               </div>
               <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-600 flex-wrap">
                 <span className="font-semibold text-blue-700 bg-blue-100/70 px-1.5 py-0.2 rounded text-[11px]">
-                  {activeCustomer.serviceName}
+                  {currentCustomer?.serviceName || activeCustomer.serviceName}
                 </span>
-                {activeCustomer.mobileNumber && (
+                {(currentCustomer?.mobileNumber || activeCustomer.mobileNumber) && (
                   <span className="flex items-center gap-1 font-mono text-slate-700 text-[11px]">
                     <Phone className="w-3 h-3 text-slate-400" />
-                    <span>{activeCustomer.mobileNumber}</span>
+                    <span>{currentCustomer?.mobileNumber || activeCustomer.mobileNumber}</span>
                     <button
                       type="button"
-                      onClick={(e) => handleCopy(activeCustomer.mobileNumber, "phone", e.currentTarget)}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleCopy(currentCustomer?.mobileNumber || activeCustomer.mobileNumber, "phone", e.currentTarget);
+                      }}
                       className="text-slate-400 hover:text-slate-600 cursor-pointer"
                       title="Copy Phone"
                     >
@@ -411,7 +452,11 @@ export function PathwayPopoutView({
                       <KeyRound size={13} className="text-blue-600" />
                       <span>Forms & Details</span>
                     </span>
-                    {copiedField && copiedField !== "all" ? (
+                    {copyError ? (
+                      <span className="text-[10px] font-bold text-red-700 bg-red-50 border border-red-200 px-2 py-0.5 rounded-full">
+                        ! {copyError}
+                      </span>
+                    ) : copiedField && copiedField !== "all" ? (
                       <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
                         ✓ Copied {copiedField}
                       </span>
@@ -424,7 +469,7 @@ export function PathwayPopoutView({
                   <div className="grid grid-cols-2 gap-2">
                     <CopyableFieldCard
                       label="Customer ID"
-                      value={activeCustomer.customerId}
+                      value={currentCustomer?.customerId}
                       fieldKey="ID"
                       copiedField={copiedField}
                       onCopy={handleCopy}
@@ -433,7 +478,7 @@ export function PathwayPopoutView({
 
                     <CopyableFieldCard
                       label="Customer Name"
-                      value={activeCustomer.customerName}
+                      value={currentCustomer?.customerName}
                       fieldKey="Name"
                       copiedField={copiedField}
                       onCopy={handleCopy}
@@ -441,7 +486,7 @@ export function PathwayPopoutView({
 
                     <CopyableFieldCard
                       label="Service Name"
-                      value={activeCustomer.serviceName}
+                      value={currentCustomer?.serviceName}
                       fieldKey="Service"
                       copiedField={copiedField}
                       onCopy={handleCopy}
@@ -450,7 +495,7 @@ export function PathwayPopoutView({
 
                     <CopyableFieldCard
                       label="Mobile Number"
-                      value={activeCustomer.mobileNumber}
+                      value={currentCustomer?.mobileNumber}
                       fieldKey="Mobile"
                       copiedField={copiedField}
                       onCopy={handleCopy}
@@ -459,7 +504,7 @@ export function PathwayPopoutView({
 
                     <CopyableFieldCard
                       label="Aadhaar Number"
-                      value={activeCustomer.aadhaarNumber}
+                      value={currentCustomer?.aadhaarNumber}
                       fieldKey="Aadhaar"
                       copiedField={copiedField}
                       onCopy={handleCopy}
@@ -468,7 +513,7 @@ export function PathwayPopoutView({
 
                     <CopyableFieldCard
                       label="Email ID"
-                      value={activeCustomer.emailId}
+                      value={currentCustomer?.emailId}
                       fieldKey="Email"
                       copiedField={copiedField}
                       onCopy={handleCopy}
@@ -476,7 +521,7 @@ export function PathwayPopoutView({
 
                     <CopyableFieldCard
                       label="Portal Username"
-                      value={activeCustomer.username}
+                      value={currentCustomer?.username}
                       fieldKey="Username"
                       copiedField={copiedField}
                       onCopy={handleCopy}
@@ -491,21 +536,25 @@ export function PathwayPopoutView({
                         </span>
                         <span
                           className={`font-mono text-xs truncate block mt-0.5 select-text ${
-                            activeCustomer.password ? "font-semibold text-slate-900" : "text-slate-400 italic select-none"
+                            currentCustomer?.password ? "font-semibold text-slate-900" : "text-slate-400 italic select-none"
                           }`}
                         >
-                          {activeCustomer.password
+                          {currentCustomer?.password
                             ? revealPassword
-                              ? activeCustomer.password
-                              : activeCustomer.maskedPassword || "••••••••"
+                              ? currentCustomer.password
+                              : currentCustomer.maskedPassword || "••••••••"
                             : "Not Provided"}
                         </span>
                       </div>
-                      {activeCustomer.password && (
+                      {currentCustomer?.password && (
                         <div className="flex items-center gap-0.5 shrink-0">
                           <button
                             type="button"
-                            onClick={() => setRevealPassword(!revealPassword)}
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setRevealPassword(!revealPassword);
+                            }}
                             className="p-1 text-slate-500 hover:text-slate-800 rounded cursor-pointer"
                             title={revealPassword ? "Mask password" : "Show password"}
                             aria-label={revealPassword ? "Mask password" : "Show password"}
@@ -514,9 +563,10 @@ export function PathwayPopoutView({
                           </button>
                           <button
                             type="button"
+                            onPointerDown={(e) => e.stopPropagation()}
                             onClick={(e) => {
                               e.stopPropagation();
-                              handleCopy(activeCustomer.password || "", "Password", e.currentTarget);
+                              handleCopy(currentCustomer.password || "", "Password", e.currentTarget);
                             }}
                             className={`px-1.5 py-1 rounded border text-[10px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
                               copiedField === "Password"
@@ -544,7 +594,7 @@ export function PathwayPopoutView({
 
                     <CopyableFieldCard
                       label="Ack / App Number"
-                      value={activeCustomer.acknowledgementNumber || activeCustomer.applicationNumber}
+                      value={currentCustomer?.acknowledgementNumber || currentCustomer?.applicationNumber}
                       fieldKey="AppNo"
                       copiedField={copiedField}
                       onCopy={handleCopy}
@@ -557,9 +607,9 @@ export function PathwayPopoutView({
                         <span className="text-[10px] text-slate-500 font-bold uppercase block leading-tight select-none">
                           Official Portal
                         </span>
-                        {activeCustomer.applyUrl ? (
+                        {currentCustomer?.applyUrl ? (
                           <a
-                            href={activeCustomer.applyUrl}
+                            href={currentCustomer.applyUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-xs text-blue-600 hover:underline inline-flex items-center gap-1 font-semibold truncate max-w-full mt-0.5 select-text"
@@ -571,12 +621,13 @@ export function PathwayPopoutView({
                           <span className="text-xs text-slate-400 italic block mt-0.5 select-none">Direct Dept</span>
                         )}
                       </div>
-                      {activeCustomer.applyUrl && (
+                      {currentCustomer?.applyUrl && (
                         <button
                           type="button"
+                          onPointerDown={(e) => e.stopPropagation()}
                           onClick={(e) => {
                             e.stopPropagation();
-                            handleCopy(activeCustomer.applyUrl || "", "PortalUrl", e.currentTarget);
+                            handleCopy(currentCustomer.applyUrl || "", "PortalUrl", e.currentTarget);
                           }}
                           className={`px-1.5 py-1 rounded border text-[10px] font-semibold inline-flex items-center gap-1 transition-colors shrink-0 cursor-pointer ${
                             copiedField === "PortalUrl"
@@ -600,16 +651,47 @@ export function PathwayPopoutView({
                         </button>
                       )}
                     </div>
+
+                    {/* Dynamic / Optional Extra Fields (if configured on customer record) */}
+                    {(() => {
+                      const extraSource =
+                        (currentCustomer as any)?.customFields ||
+                        (currentCustomer as any)?.extraFields ||
+                        (currentCustomer as any)?.additionalFields;
+                      if (!extraSource || typeof extraSource !== "object") return null;
+                      const entries = Array.isArray(extraSource)
+                        ? extraSource.map((item: any, idx: number) => [
+                            String(item?.label || item?.name || `Field ${idx + 1}`),
+                            item?.value,
+                          ])
+                        : Object.entries(extraSource);
+                      return entries
+                        .filter(([, val]) => val !== null && val !== undefined && String(val).trim() !== "")
+                        .map(([k, val]) => (
+                          <CopyableFieldCard
+                            key={`dyn-${String(k)}`}
+                            label={String(k)}
+                            value={String(val)}
+                            fieldKey={String(k)}
+                            copiedField={copiedField}
+                            onCopy={handleCopy}
+                          />
+                        ));
+                    })()}
                   </div>
 
-                  {activeCustomer.notes && (
+                  {currentCustomer?.notes && (
                     <div className="p-2 bg-amber-50 rounded-lg text-amber-900 text-[11px] flex items-start justify-between gap-2">
                       <div className="select-text">
-                        <strong>Notes:</strong> {activeCustomer.notes}
+                        <strong>Notes:</strong> {currentCustomer.notes}
                       </div>
                       <button
                         type="button"
-                        onClick={(e) => handleCopy(activeCustomer.notes || "", "DetailsNotes", e.currentTarget)}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleCopy(currentCustomer.notes || "", "DetailsNotes", e.currentTarget);
+                        }}
                         className="p-1 text-amber-700 hover:text-amber-900 hover:bg-amber-100 rounded shrink-0 cursor-pointer"
                         title="Copy Notes"
                         aria-label="Copy Notes"
@@ -625,19 +707,22 @@ export function PathwayPopoutView({
 
                   <button
                     type="button"
+                    onPointerDown={(e) => e.stopPropagation()}
                     onClick={(e) => {
+                      e.stopPropagation();
+                      if (!currentCustomer) return;
                       const summary = [
                         "CUSTOMER DOSSIER (Airnet Computers)",
-                        `Customer ID: ${activeCustomer.customerId || "Not Provided"}`,
-                        `Customer Name: ${activeCustomer.customerName || "Not Provided"}`,
-                        `Service Name: ${activeCustomer.serviceName || "Not Provided"}`,
-                        `Mobile Number: ${activeCustomer.mobileNumber || "Not Provided"}`,
-                        `Aadhaar Number: ${activeCustomer.aadhaarNumber || "Not Provided"}`,
-                        `Email ID: ${activeCustomer.emailId || "Not Provided"}`,
-                        `Username: ${activeCustomer.username || "Not Provided"}`,
-                        `Password: ${activeCustomer.password || "Not Provided"}`,
-                        `Acknowledgement Number: ${activeCustomer.acknowledgementNumber || activeCustomer.applicationNumber || "Not Provided"}`,
-                        activeCustomer.notes ? `Notes: ${activeCustomer.notes}` : "",
+                        `Customer ID: ${currentCustomer.customerId || "Not Provided"}`,
+                        `Customer Name: ${currentCustomer.customerName || "Not Provided"}`,
+                        `Service Name: ${currentCustomer.serviceName || "Not Provided"}`,
+                        `Mobile Number: ${currentCustomer.mobileNumber || "Not Provided"}`,
+                        `Aadhaar Number: ${currentCustomer.aadhaarNumber || "Not Provided"}`,
+                        `Email ID: ${currentCustomer.emailId || "Not Provided"}`,
+                        `Username: ${currentCustomer.username || "Not Provided"}`,
+                        `Password: ${currentCustomer.password || "Not Provided"}`,
+                        `Acknowledgement Number: ${currentCustomer.acknowledgementNumber || currentCustomer.applicationNumber || "Not Provided"}`,
+                        currentCustomer.notes ? `Notes: ${currentCustomer.notes}` : "",
                       ]
                         .filter(Boolean)
                         .join("\n");
@@ -741,7 +826,11 @@ export function PathwayPopoutView({
                     </span>
                     <button
                       type="button"
-                      onClick={(e) => handleCopy(currentNoteText, "note", e.currentTarget)}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleCopy(currentNoteText, "note", e.currentTarget);
+                      }}
                       disabled={!currentNoteText}
                       className="px-3 py-1.5 bg-[#022349] hover:bg-[#032e60] disabled:opacity-40 text-white rounded-lg font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-colors shadow-xs"
                     >

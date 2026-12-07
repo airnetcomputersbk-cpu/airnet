@@ -88,10 +88,13 @@ export default function PathwayWindow() {
   const [showTabSwitcherDropdown, setShowTabSwitcherDropdown] = useState(false);
   const [activeTab, setActiveTab] = useState<"flow" | "details" | "documents">("flow");
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [copyError, setCopyError] = useState<string | null>(null);
   const [revealPassword, setRevealPassword] = useState(false);
   const [copiedBookmarklet, setCopiedBookmarklet] = useState(false);
   const [pipWindow, setPipWindow] = useState<Window | null>(null);
   const [pipContainer, setPipContainer] = useState<HTMLElement | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const copyErrorTimerRef = useRef<number | null>(null);
 
   const embedOrigin = typeof window !== "undefined" && window.location.port !== "5000" ? window.location.origin : "http://localhost:5001";
   const bookmarkletCode = `javascript:(function(){var s=document.createElement('script');s.src='${embedOrigin}/api/pathway/embed.js?t='+Date.now();document.body.appendChild(s);})();`;
@@ -121,10 +124,12 @@ export default function PathwayWindow() {
             styleEl.textContent = rules;
             win.document.head.appendChild(styleEl);
           } catch (e) {
-            const linkEl = win.document.createElement("link");
-            linkEl.rel = "stylesheet";
-            linkEl.href = sheet.href;
-            win.document.head.appendChild(linkEl);
+            if (sheet.href) {
+              const linkEl = win.document.createElement("link");
+              linkEl.rel = "stylesheet";
+              linkEl.href = sheet.href;
+              win.document.head.appendChild(linkEl);
+            }
           }
         });
 
@@ -211,15 +216,30 @@ export default function PathwayWindow() {
   const resizeRafId = useRef<number | null>(null);
 
   const handleCopy = async (
-    text: string,
+    text: string | number | null | undefined,
     field: string,
     targetEl?: EventTarget | HTMLElement | null
   ) => {
-    if (!text) return;
-    const ok = await copyTextToClipboard(text, targetEl);
+    if (text === null || text === undefined) return;
+    const rawValue = String(text);
+    if (rawValue.length === 0) return;
+
+    const ok = await copyTextToClipboard(rawValue, targetEl);
     if (ok) {
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+      if (copyErrorTimerRef.current) window.clearTimeout(copyErrorTimerRef.current);
+      setCopyError(null);
       setCopiedField(field);
-      setTimeout(() => setCopiedField((prev) => (prev === field ? null : prev)), 2000);
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedField((prev) => (prev === field ? null : prev));
+      }, 2000);
+    } else {
+      if (copyErrorTimerRef.current) window.clearTimeout(copyErrorTimerRef.current);
+      setCopiedField(null);
+      setCopyError(`Could not copy ${field}. Retry.`);
+      copyErrorTimerRef.current = window.setTimeout(() => {
+        setCopyError(null);
+      }, 3500);
     }
   };
 
@@ -1186,11 +1206,13 @@ export default function PathwayWindow() {
                     <div className="flex items-center gap-1.5 pt-0.5">
                       <a
                         href={bookmarkletCode}
-                        onClick={(e) => {
+                        onClick={async (e) => {
                           e.preventDefault();
-                          navigator.clipboard.writeText(bookmarkletCode);
-                          setCopiedBookmarklet(true);
-                          setTimeout(() => setCopiedBookmarklet(false), 2000);
+                          e.stopPropagation();
+                          if (await copyTextToClipboard(bookmarkletCode, e.currentTarget)) {
+                            setCopiedBookmarklet(true);
+                            setTimeout(() => setCopiedBookmarklet(false), 2000);
+                          }
                         }}
                         className="flex-1 p-1 bg-slate-100 hover:bg-slate-200 text-blue-700 border border-slate-300 rounded text-[10px] font-bold text-center cursor-grab active:cursor-grabbing truncate"
                         title="Drag to your Bookmarks Bar (or click to copy code)"
@@ -1613,29 +1635,41 @@ export default function PathwayWindow() {
                       <KeyRound className="w-3.5 h-3.5 text-blue-600" />
                       <span>Forms & Details</span>
                     </span>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        const summary = [
-                          "CUSTOMER DOSSIER (Airnet Pathway)",
-                          `Customer ID: ${activeCustomer.customerId || "Not Provided"}`,
-                          `Customer Name: ${activeCustomer.customerName || "Not Provided"}`,
-                          `Service Name: ${activeCustomer.serviceName || "Not Provided"}`,
-                          `Mobile Number: ${activeCustomer.mobileNumber || "Not Provided"}`,
-                          `Aadhaar Number: ${activeCustomer.aadhaarNumber || "Not Provided"}`,
-                          `Email ID: ${activeCustomer.emailId || "Not Provided"}`,
-                          `Username: ${activeCustomer.username || "Not Provided"}`,
-                          `Password: ${activeCustomer.password || "Not Provided"}`,
-                          `Acknowledgement Number: ${activeCustomer.acknowledgementNumber || activeCustomer.applicationNumber || "Not Provided"}`,
-                        ].join("\n");
-                        handleCopy(summary, "allDossier", e.currentTarget);
-                      }}
-                      className="text-[11px] font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer bg-blue-50 px-2 py-0.5 rounded transition-colors"
-                      title="Copy all customer details at once"
-                    >
-                      {copiedField === "allDossier" ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
-                      <span>{copiedField === "allDossier" ? "Copied All!" : "Copy All"}</span>
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      {copyError && (
+                        <span className="text-[10px] font-bold text-red-700 bg-red-50 border border-red-200 px-2 py-0.5 rounded-full">
+                          {copyError}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const latest =
+                            customers.find((c) => String(c.id) === String(activeCustomer.id)) ||
+                            activeCustomer;
+                          const summary = [
+                            "CUSTOMER DOSSIER (Airnet Pathway)",
+                            `Customer ID: ${latest.customerId || "Not Provided"}`,
+                            `Customer Name: ${latest.customerName || "Not Provided"}`,
+                            `Service Name: ${latest.serviceName || "Not Provided"}`,
+                            `Mobile Number: ${latest.mobileNumber || "Not Provided"}`,
+                            `Aadhaar Number: ${latest.aadhaarNumber || "Not Provided"}`,
+                            `Email ID: ${latest.emailId || "Not Provided"}`,
+                            `Username: ${latest.username || "Not Provided"}`,
+                            `Password: ${latest.password || "Not Provided"}`,
+                            `Acknowledgement Number: ${latest.acknowledgementNumber || latest.applicationNumber || "Not Provided"}`,
+                          ].join("\n");
+                          handleCopy(summary, "allDossier", e.currentTarget);
+                        }}
+                        className="text-[11px] font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer bg-blue-50 px-2 py-0.5 rounded transition-colors"
+                        title="Copy all customer details at once"
+                      >
+                        {copiedField === "allDossier" ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+                        <span>{copiedField === "allDossier" ? "Copied All!" : "Copy All"}</span>
+                      </button>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
@@ -1650,7 +1684,12 @@ export default function PathwayWindow() {
                       {activeCustomer.customerId && (
                         <button
                           type="button"
-                          onClick={(e) => handleCopy(activeCustomer.customerId, "customerId", e.currentTarget)}
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const latest = customers.find((c) => String(c.id) === String(activeCustomer.id)) || activeCustomer;
+                            handleCopy(latest.customerId, "customerId", e.currentTarget);
+                          }}
                           className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
                           title="Copy Customer ID"
                         >
@@ -1670,7 +1709,12 @@ export default function PathwayWindow() {
                       {activeCustomer.customerName && (
                         <button
                           type="button"
-                          onClick={(e) => handleCopy(activeCustomer.customerName, "customerName", e.currentTarget)}
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const latest = customers.find((c) => String(c.id) === String(activeCustomer.id)) || activeCustomer;
+                            handleCopy(latest.customerName, "customerName", e.currentTarget);
+                          }}
                           className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
                           title="Copy Customer Name"
                         >
@@ -1690,7 +1734,12 @@ export default function PathwayWindow() {
                       {activeCustomer.serviceName && (
                         <button
                           type="button"
-                          onClick={(e) => handleCopy(activeCustomer.serviceName, "serviceName", e.currentTarget)}
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const latest = customers.find((c) => String(c.id) === String(activeCustomer.id)) || activeCustomer;
+                            handleCopy(latest.serviceName, "serviceName", e.currentTarget);
+                          }}
                           className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
                           title="Copy Service Name"
                         >
@@ -1710,7 +1759,12 @@ export default function PathwayWindow() {
                       {activeCustomer.mobileNumber && (
                         <button
                           type="button"
-                          onClick={(e) => handleCopy(activeCustomer.mobileNumber, "mobileNumber", e.currentTarget)}
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const latest = customers.find((c) => String(c.id) === String(activeCustomer.id)) || activeCustomer;
+                            handleCopy(latest.mobileNumber, "mobileNumber", e.currentTarget);
+                          }}
                           className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
                           title="Copy Mobile Number"
                         >
@@ -1730,7 +1784,12 @@ export default function PathwayWindow() {
                       {activeCustomer.aadhaarNumber && (
                         <button
                           type="button"
-                          onClick={(e) => handleCopy(activeCustomer.aadhaarNumber!, "aadhaarNumber", e.currentTarget)}
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const latest = customers.find((c) => String(c.id) === String(activeCustomer.id)) || activeCustomer;
+                            handleCopy(latest.aadhaarNumber, "aadhaarNumber", e.currentTarget);
+                          }}
                           className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
                           title="Copy Aadhaar Number"
                         >
@@ -1750,7 +1809,12 @@ export default function PathwayWindow() {
                       {activeCustomer.emailId && (
                         <button
                           type="button"
-                          onClick={(e) => handleCopy(activeCustomer.emailId!, "emailId", e.currentTarget)}
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const latest = customers.find((c) => String(c.id) === String(activeCustomer.id)) || activeCustomer;
+                            handleCopy(latest.emailId, "emailId", e.currentTarget);
+                          }}
                           className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
                           title="Copy Email ID"
                         >
@@ -1770,7 +1834,12 @@ export default function PathwayWindow() {
                       {activeCustomer.username && (
                         <button
                           type="button"
-                          onClick={(e) => handleCopy(activeCustomer.username!, "username", e.currentTarget)}
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const latest = customers.find((c) => String(c.id) === String(activeCustomer.id)) || activeCustomer;
+                            handleCopy(latest.username, "username", e.currentTarget);
+                          }}
                           className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
                           title="Copy Username"
                         >
@@ -1791,7 +1860,11 @@ export default function PathwayWindow() {
                         <div className="flex items-center gap-1 ml-1 shrink-0">
                           <button
                             type="button"
-                            onClick={() => setRevealPassword(!revealPassword)}
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setRevealPassword(!revealPassword);
+                            }}
                             className="p-1 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
                             title={revealPassword ? "Mask password" : "Show password"}
                           >
@@ -1799,7 +1872,12 @@ export default function PathwayWindow() {
                           </button>
                           <button
                             type="button"
-                            onClick={(e) => handleCopy(activeCustomer.password!, "password", e.currentTarget)}
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const latest = customers.find((c) => String(c.id) === String(activeCustomer.id)) || activeCustomer;
+                              handleCopy(latest.password, "password", e.currentTarget);
+                            }}
                             className="p-1 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
                             title="Copy Password"
                           >
@@ -1820,7 +1898,12 @@ export default function PathwayWindow() {
                       {(activeCustomer.acknowledgementNumber || activeCustomer.applicationNumber) && (
                         <button
                           type="button"
-                          onClick={(e) => handleCopy(activeCustomer.acknowledgementNumber || activeCustomer.applicationNumber!, "acknowledgementNumber", e.currentTarget)}
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const latest = customers.find((c) => String(c.id) === String(activeCustomer.id)) || activeCustomer;
+                            handleCopy(latest.acknowledgementNumber || latest.applicationNumber, "acknowledgementNumber", e.currentTarget);
+                          }}
                           className="p-1 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
                           title="Copy Acknowledgement Number"
                         >

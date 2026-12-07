@@ -10,6 +10,7 @@ export type SyncEntity =
   | "notifications"
   | "settings"
   | "documents"
+  | "data"
   | "all";
 
 export interface SyncMessage {

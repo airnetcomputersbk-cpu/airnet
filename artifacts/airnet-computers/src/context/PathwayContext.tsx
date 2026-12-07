@@ -399,6 +399,12 @@ export function PathwayProvider({ children }: { children: React.ReactNode }) {
           setIsOpen(e.newValue === "true");
         } else if (e.key === "airnet_pathway_locked") {
           setIsLocked(e.newValue === "true");
+        } else if (e.key === "airnet_pathway_active_customer_id" && e.newValue) {
+          setCustomers((list) => {
+            const match = list.find((c) => String(c.id) === e.newValue);
+            if (match) setActiveCustomer(match);
+            return list;
+          });
         }
       } catch {}
     };
@@ -552,13 +558,22 @@ export function PathwayProvider({ children }: { children: React.ReactNode }) {
         const list: PathwayCustomer[] = data.customers || [];
         setCustomers(list);
 
-        // Update activeCustomer if already selected
+        // Update activeCustomer if already selected, or restore last synced customer ID across tabs/popouts
         setActiveCustomer((curr) => {
-          if (!curr) return list[0] || null;
-          const updated = list.find(
-            (c) => c.id === curr.id || (c.customerId && c.customerId === curr.customerId && c.serviceName === curr.serviceName)
-          );
-          return updated || curr;
+          if (curr) {
+            const updated = list.find(
+              (c) => String(c.id) === String(curr.id) || (c.customerId && c.customerId === curr.customerId && c.serviceName === curr.serviceName)
+            );
+            return updated || curr;
+          }
+          try {
+            const savedId = localStorage.getItem("airnet_pathway_active_customer_id");
+            if (savedId) {
+              const savedMatch = list.find((c) => String(c.id) === savedId);
+              if (savedMatch) return savedMatch;
+            }
+          } catch {}
+          return list[0] || null;
         });
       }
     } catch (err) {
@@ -578,6 +593,15 @@ export function PathwayProvider({ children }: { children: React.ReactNode }) {
   useLiveSync("enquiries", () => refreshPathwayData());
   useLiveSync("records", () => refreshPathwayData());
   useLiveSync("documents", () => refreshPathwayData());
+  useLiveSync("data", () => refreshPathwayData());
+
+  // Sync active customer selection across main Pathway tab and Popout Companion windows
+  useEffect(() => {
+    if (!activeCustomer?.id) return;
+    try {
+      localStorage.setItem("airnet_pathway_active_customer_id", String(activeCustomer.id));
+    } catch {}
+  }, [activeCustomer?.id]);
 
   // Select customer and extract their specific details
   const selectCustomer = useCallback((customerOrId: any) => {

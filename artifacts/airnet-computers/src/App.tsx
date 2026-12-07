@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect, type ReactNode } from "react";
 import { useModal } from "./context/ModalContext";
+import { getTodayDMY } from "./lib/dateUtils";
 import logoImage from "@assets/LOGO_1787581255968.png";
 import storefrontImage from "@assets/WhatsApp_Image_2026-08-27_at_10.54.13_AM_1787836315161.jpeg";
 import {
@@ -411,6 +412,7 @@ function App() {
     customerName?: string;
     mobileNumber?: string;
     service?: string;
+    applicationDate?: string;
   } | null>(null);
   const [trackerInitialQuery, setTrackerInitialQuery] = useState("");
 
@@ -425,6 +427,7 @@ function App() {
     customerName?: string;
     mobileNumber?: string;
     service?: string;
+    applicationDate?: string;
   }) {
     setLastSubmittedApplication(details);
     setModal("success");
@@ -1119,10 +1122,11 @@ function ApplicationModal({
   service: string; 
   services: any[]; 
   onClose: () => void; 
-  onComplete: (details: { id?: number; customerId?: string; customerName?: string; mobileNumber?: string; service?: string }) => void;
+  onComplete: (details: { id?: number; customerId?: string; customerName?: string; mobileNumber?: string; service?: string; applicationDate?: string }) => void;
 }) {
   const { showError } = useModal();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [applicationDate] = useState(() => getTodayDMY());
 
   // Check if opened from a notification or custom service
   const isNotification = Boolean(
@@ -1162,10 +1166,12 @@ function ApplicationModal({
       ? (customService.trim() || "Other Custom Service")
       : selectedService;
 
+    const submittedDate = ((formData.get("applicationDate") as string) || applicationDate || getTodayDMY()).trim();
+    const dateNote = `Date of Application: ${submittedDate}`;
     const visitPref = formData.get("visit") ? `Preferred visit: ${formData.get("visit")}` : "";
     const userNotes = ((formData.get("notes") as string) || "").trim();
     const notifNote = isNotification && selectedService === service ? `[Notification Application: ${service}]` : "";
-    const combinedNotes = [notifNote, visitPref, userNotes].filter(Boolean).join("\n");
+    const combinedNotes = [notifNote, dateNote, visitPref, userNotes].filter(Boolean).join("\n");
 
     const customerName = ((formData.get("name") as string) || "").trim();
     const mobileNumber = ((formData.get("phone") as string) || "").trim();
@@ -1179,6 +1185,7 @@ function ApplicationModal({
       customerName,
       mobileNumber,
       serviceId: finalServiceName,
+      applicationDate: submittedDate,
       notes: combinedNotes,
       aadhaarNumber: aadhaarNumber || undefined,
       emailId: emailId || undefined,
@@ -1200,7 +1207,8 @@ function ApplicationModal({
         customerId: result.customerId,
         customerName,
         mobileNumber,
-        service: finalServiceName
+        service: finalServiceName,
+        applicationDate: submittedDate,
       });
     } catch (err: any) {
       console.error(err);
@@ -1310,16 +1318,33 @@ function ApplicationModal({
           )}
         </div>
 
-        <label className="block text-xs font-bold text-[#31495b]">
-          Your Full Name *
-          <input
-            name="name"
-            data-testid="input-application-name"
-            required
-            placeholder="Customer Name"
-            className="mt-1.5 h-11 w-full rounded-xl border border-[#d6cbb9] bg-[#fffdf8] px-3.5 text-sm font-medium text-[#032e60] outline-none placeholder:text-[#929b99] focus:border-[#177d70]"
-          />
-        </label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block text-xs font-bold text-[#31495b]">
+            Your Full Name *
+            <input
+              name="name"
+              data-testid="input-application-name"
+              required
+              placeholder="Customer Name"
+              className="mt-1.5 h-11 w-full rounded-xl border border-[#d6cbb9] bg-[#fffdf8] px-3.5 text-sm font-medium text-[#032e60] outline-none placeholder:text-[#929b99] focus:border-[#177d70]"
+            />
+          </label>
+          <label className="block text-xs font-bold text-[#31495b]">
+            Date of Application
+            <div className="relative mt-1.5">
+              <Calendar size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#177d70]" />
+              <input
+                name="applicationDate"
+                data-testid="input-application-date"
+                type="text"
+                readOnly
+                value={applicationDate}
+                title="Automatically set to today's date (DD-MM-YYYY)"
+                className="h-11 w-full rounded-xl border border-[#d6cbb9] bg-[#f7f3e8] pl-9 pr-3.5 text-sm font-mono font-semibold text-[#032e60] outline-none cursor-default"
+              />
+            </div>
+          </label>
+        </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block text-xs font-bold text-[#31495b]">
@@ -1568,6 +1593,7 @@ function getRegistrationConfirmationMessage(
     customerName?: string;
     mobileNumber?: string;
     service?: string;
+    applicationDate?: string;
   } | null,
   helpline: string = "+91 7892881086"
 ): string {
@@ -1575,6 +1601,7 @@ function getRegistrationConfirmationMessage(
   const customerName = app?.customerName || "Customer";
   const mobileNumber = app?.mobileNumber || "";
   const service = app?.service || "Online Service";
+  const dateLine = app?.applicationDate ? `\nDate of Application: ${app.applicationDate}` : "";
 
   return `Application Received!
 Your application enquiry has been saved and dispatched to Airnet Computers.
@@ -1582,7 +1609,7 @@ Your application enquiry has been saved and dispatched to Airnet Computers.
 Your Customer Reference ID: ${customerId}
 Applicant: ${customerName}
 Mobile Number: ${mobileNumber}
-Service: ${service}.
+Service: ${service}.${dateLine}
 Status: ● Enquiry Received
 
 Airnet Computers (Md Amjad Ali) will review your enquiry in the Admin panel and call you on ${mobileNumber} to confirm documents and complete your application.
@@ -1606,6 +1633,7 @@ function SuccessModal({
     customerName?: string;
     mobileNumber?: string;
     service?: string;
+    applicationDate?: string;
   } | null;
   helpline?: string;
   onClose: () => void;
@@ -1695,6 +1723,12 @@ function SuccessModal({
                 <span className="text-[#657276] font-semibold text-left shrink-0">Service Name:</span>
                 <span className="font-bold text-[#032e60] text-left leading-snug">{service}</span>
               </div>
+              {application?.applicationDate && (
+                <div className="flex items-baseline gap-2 text-left">
+                  <span className="text-[#657276] font-semibold text-left shrink-0">Date of Application:</span>
+                  <span className="font-bold text-[#032e60] font-mono text-left">{application.applicationDate}</span>
+                </div>
+              )}
               <div className="flex items-center gap-2 text-left pt-0.5">
                 <span className="text-[#657276] font-semibold text-left shrink-0">Status:</span>
                 <span className="inline-flex font-extrabold text-blue-700 bg-blue-100 px-2.5 py-0.5 rounded-full text-[10px] text-left">
