@@ -356,7 +356,7 @@ export function PathwayPopoutView({
                       {copiedField === "phone" ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
                     </button>
                     <a
-                      href={`https://wa.me/91${activeCustomer.mobileNumber.replace(/\D/g, "")}`}
+                      href={`https://wa.me/91${(currentCustomer?.mobileNumber || activeCustomer.mobileNumber || "").replace(/\D/g, "")}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-emerald-600 hover:text-emerald-700"
@@ -783,7 +783,7 @@ export function PathwayPopoutView({
                           noteTab === "customer" ? "bg-white text-blue-700 shadow-xs" : "text-slate-600 hover:text-slate-900"
                         }`}
                       >
-                        {activeCustomer.customerName.split(" ")[0]} Note
+                        {(currentCustomer?.customerName || activeCustomer?.customerName || "Customer").split(" ")[0]} Note
                       </button>
                       <button
                         type="button"
@@ -903,7 +903,10 @@ export function PathwayPopoutView({
       <footer className="p-2.5 bg-slate-200 border-t border-slate-300 text-[11px] text-slate-600 flex items-center justify-between shrink-0">
         <span>💡 Use on any website:</span>
         <a
-          href={bookmarkletCode}
+          ref={(el) => {
+            if (el) el.setAttribute("href", bookmarkletCode);
+          }}
+          href="#bookmarklet"
           onClick={(e) => {
             e.preventDefault();
             handleCopy(bookmarkletCode, "bmark", e.currentTarget);

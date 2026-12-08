@@ -585,17 +585,31 @@ export function PathwayProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Initial load
+  const hasLoadedAdminData = useRef(false);
+
+  // Initial load (strictly inside Admin / Popout routes, never on public user side)
   useEffect(() => {
-    refreshPathwayData();
+    const onAdminRoute =
+      location.startsWith("/admin") ||
+      (typeof window !== "undefined" && window.location.pathname.startsWith("/admin"));
+    if (onAdminRoute && !hasLoadedAdminData.current) {
+      hasLoadedAdminData.current = true;
+      refreshPathwayData();
+    }
+  }, [location, refreshPathwayData]);
+
+  const refreshIfAdmin = useCallback(() => {
+    if (typeof window !== "undefined" && window.location.pathname.startsWith("/admin")) {
+      refreshPathwayData();
+    }
   }, [refreshPathwayData]);
 
   // Multi-Computer Real-Time Synchronization via Server-Sent Events (SSE)
-  useLiveSync("tracker", () => refreshPathwayData());
-  useLiveSync("enquiries", () => refreshPathwayData());
-  useLiveSync("records", () => refreshPathwayData());
-  useLiveSync("documents", () => refreshPathwayData());
-  useLiveSync("data", () => refreshPathwayData());
+  useLiveSync("tracker", refreshIfAdmin);
+  useLiveSync("enquiries", refreshIfAdmin);
+  useLiveSync("records", refreshIfAdmin);
+  useLiveSync("documents", refreshIfAdmin);
+  useLiveSync("data", refreshIfAdmin);
 
   // Sync active customer selection across main Pathway tab and Popout Companion windows
   useEffect(() => {

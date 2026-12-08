@@ -46,6 +46,7 @@ import {
 import { usePathway, PathwayCustomer, ADMIN_NAVIGATION_TABS } from "../context/PathwayContext";
 import { PathwayPopoutView } from "../pages/admin/PathwayPopout";
 import { copyTextToClipboard } from "../lib/clipboard";
+import ErrorBoundary from "./ErrorBoundary";
 
 type ResizeDirection = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 
@@ -93,46 +94,116 @@ export default function PathwayWindow() {
   const [copiedBookmarklet, setCopiedBookmarklet] = useState(false);
   const [pipWindow, setPipWindow] = useState<Window | null>(null);
   const [pipContainer, setPipContainer] = useState<HTMLElement | null>(null);
+  const [pipFallbackNotice, setPipFallbackNotice] = useState<boolean>(false);
   const copyTimerRef = useRef<number | null>(null);
   const copyErrorTimerRef = useRef<number | null>(null);
 
   const embedOrigin = typeof window !== "undefined" && window.location.port !== "5000" ? window.location.origin : "http://localhost:5001";
   const bookmarkletCode = `javascript:(function(){var s=document.createElement('script');s.src='${embedOrigin}/api/pathway/embed.js?t='+Date.now();document.body.appendChild(s);})();`;
 
+  useEffect(() => {
+    return () => {
+      if (pipWindow && !pipWindow.closed) {
+        try { pipWindow.close(); } catch {}
+      }
+    };
+  }, [pipWindow]);
+
+  const openPopoutCompanion = () => {
+    setPipFallbackNotice(false);
+    return window.open(
+      "/admin/pathway/popout",
+      "AirnetPathwayCompanion",
+      "width=580,height=700,status=no,toolbar=no,menubar=no,scrollbars=yes"
+    );
+  };
+
   const launchAlwaysOnTopPiP = async () => {
     if (typeof window === "undefined") return;
+    setPipFallbackNotice(false);
 
     if (pipWindow) {
-      try { pipWindow.close(); } catch {}
+      try {
+        if (!pipWindow.closed) pipWindow.close();
+      } catch {}
       setPipWindow(null);
       setPipContainer(null);
       return;
     }
 
-    if ("documentPictureInPicture" in window) {
+    const docPiP = (window as any).documentPictureInPicture;
+    if (docPiP && typeof docPiP.requestWindow === "function") {
+      let timedOut = false;
       try {
-        const win = await (window as any).documentPictureInPicture.requestWindow({
+        const reqPromise: Promise<Window> = docPiP.requestWindow({
           width: 580,
           height: 680,
         });
-
-        // Copy styles
-        [...document.styleSheets].forEach((sheet) => {
-          try {
-            const rules = [...sheet.cssRules].map((r) => r.cssText).join("");
-            const styleEl = win.document.createElement("style");
-            styleEl.textContent = rules;
-            win.document.head.appendChild(styleEl);
-          } catch (e) {
-            if (sheet.href) {
-              const linkEl = win.document.createElement("link");
-              linkEl.rel = "stylesheet";
-              linkEl.href = sheet.href;
-              win.document.head.appendChild(linkEl);
+        reqPromise
+          .then((lateWin) => {
+            if (timedOut && lateWin && !lateWin.closed) {
+              try { lateWin.close(); } catch {}
             }
-          }
-        });
+          })
+          .catch(() => {});
+        const win = await Promise.race([
+          reqPromise,
+          new Promise<never>((_, reject) =>
+            window.setTimeout(() => {
+              timedOut = true;
+              reject(new Error("Document PiP timed out"));
+            }, 1500)
+          ),
+        ]);
 
+        if (!win || !win.document) {
+          throw new Error("Invalid PiP window");
+        }
+
+        // Copy <link rel="stylesheet"> and <style> elements natively so Tailwind v4 (@layer / @property) & fonts render cleanly
+        const headStyleNodes = [...document.head.querySelectorAll('link[rel="stylesheet"], style')];
+        if (headStyleNodes.length > 0) {
+          headStyleNodes.forEach((node) => {
+            if (node.tagName === "LINK") {
+              const link = node as HTMLLinkElement;
+              const clone = win.document.createElement("link");
+              clone.rel = "stylesheet";
+              clone.href = link.href;
+              win.document.head.appendChild(clone);
+            } else {
+              const clone = win.document.createElement("style");
+              clone.textContent = node.textContent || "";
+              win.document.head.appendChild(clone);
+            }
+          });
+        } else {
+          [...document.styleSheets].forEach((sheet) => {
+            try {
+              if (sheet.href) {
+                const linkEl = win.document.createElement("link");
+                linkEl.rel = "stylesheet";
+                linkEl.href = sheet.href;
+                win.document.head.appendChild(linkEl);
+              } else {
+                const rules = [...sheet.cssRules].map((r) => r.cssText).join("");
+                const styleEl = win.document.createElement("style");
+                styleEl.textContent = rules;
+                win.document.head.appendChild(styleEl);
+              }
+            } catch {
+              if (sheet.href) {
+                const linkEl = win.document.createElement("link");
+                linkEl.rel = "stylesheet";
+                linkEl.href = sheet.href;
+                win.document.head.appendChild(linkEl);
+              }
+            }
+          });
+        }
+
+        win.document.documentElement.style.height = "100%";
+        win.document.documentElement.style.margin = "0";
+        win.document.body.style.height = "100%";
         win.document.body.style.margin = "0";
         win.document.body.style.padding = "0";
         win.document.body.style.overflow = "hidden";
@@ -141,28 +212,37 @@ export default function PathwayWindow() {
 
         const container = win.document.createElement("div");
         container.id = "pip-pathway-root";
+        container.style.width = "100%";
+        container.style.height = "100%";
         win.document.body.appendChild(container);
+
+        const cleanupPiP = () => {
+          setPipWindow(null);
+          setPipContainer(null);
+        };
+        win.addEventListener("pagehide", cleanupPiP);
+        win.addEventListener("unload", cleanupPiP);
 
         setPipWindow(win);
         setPipContainer(container);
-
-        win.addEventListener("pagehide", () => {
-          setPipWindow(null);
-          setPipContainer(null);
-        });
-
         return;
       } catch (err) {
-        console.warn("[PiP] Document PiP unavailable, opening companion window:", err);
+        if (timedOut) {
+          console.warn("[PiP] Document PiP did not respond in time, opening companion window:", err);
+        } else {
+          console.warn("[PiP] Document PiP unavailable, opening companion window:", err);
+        }
       }
     }
 
     // Fallback: Open standalone companion window
-    window.open(
-      "/admin/pathway/popout",
-      "AirnetPathwayCompanion",
-      "width=580,height=700,status=no,toolbar=no,menubar=no,scrollbars=yes"
-    );
+    const pop = openPopoutCompanion();
+    if (!pop || pop.closed) {
+      setPipFallbackNotice(true);
+      if (isMinimized) {
+        restorePathway();
+      }
+    }
   };
 
   // Real-time ticking live date and time state
@@ -570,50 +650,6 @@ export default function PathwayWindow() {
     window.addEventListener("pointercancel", onPointerUp);
   };
 
-  if (pipWindow && pipContainer) {
-    return (
-      <>
-        {createPortal(
-          <PathwayPopoutView
-            initialTab={activeTab === "documents" ? "documents" : "details"}
-            onRestore={() => {
-              try { pipWindow.close(); } catch {}
-              setPipWindow(null);
-              setPipContainer(null);
-            }}
-          />,
-          pipContainer
-        )}
-        <div
-          style={{
-            position: "fixed",
-            bottom: "20px",
-            right: "20px",
-            zIndex: 9999,
-          }}
-          className="bg-[#022349]/95 backdrop-blur-md text-white px-4 py-2.5 rounded-2xl shadow-2xl border border-cyan-400/50 flex items-center gap-3 animate-in fade-in select-none"
-        >
-          <div className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse" />
-          <div className="text-xs">
-            <div className="font-bold text-cyan-200">Pathway Floating Over Other Websites</div>
-            <div className="text-[10px] text-slate-300">Picture-in-Picture window active</div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              try { pipWindow.close(); } catch {}
-              setPipWindow(null);
-              setPipContainer(null);
-            }}
-            className="px-2.5 py-1 bg-cyan-500/20 hover:bg-cyan-500/40 text-cyan-200 text-xs font-semibold rounded-lg border border-cyan-400/40 cursor-pointer transition-colors"
-          >
-            Dock Back
-          </button>
-        </div>
-      </>
-    );
-  }
-
   const effectiveNormalW = Math.max(
     Math.min(280, Math.max(220, viewportSize.width - 12)),
     Math.min(windowSize.width, viewportSize.width - 12)
@@ -648,6 +684,52 @@ export default function PathwayWindow() {
       setShowSettingsPopover(false);
     }
   }, [isCompactMode, showSettingsPopover]);
+
+  if (pipWindow && !pipWindow.closed && pipContainer) {
+    return (
+      <>
+        {createPortal(
+          <ErrorBoundary fallbackTitle="Floating Window Error">
+            <PathwayPopoutView
+              initialTab={activeTab === "documents" ? "documents" : "details"}
+              onRestore={() => {
+                try { pipWindow.close(); } catch {}
+                setPipWindow(null);
+                setPipContainer(null);
+              }}
+            />
+          </ErrorBoundary>,
+          pipContainer
+        )}
+        <div
+          style={{
+            position: "fixed",
+            bottom: "20px",
+            right: "20px",
+            zIndex: 9999,
+          }}
+          className="bg-[#022349]/95 backdrop-blur-md text-white px-4 py-2.5 rounded-2xl shadow-2xl border border-cyan-400/50 flex items-center gap-3 animate-in fade-in select-none"
+        >
+          <div className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse" />
+          <div className="text-xs">
+            <div className="font-bold text-cyan-200">Pathway Floating Over Other Websites</div>
+            <div className="text-[10px] text-slate-300">Picture-in-Picture window active</div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              try { pipWindow.close(); } catch {}
+              setPipWindow(null);
+              setPipContainer(null);
+            }}
+            className="px-2.5 py-1 bg-cyan-500/20 hover:bg-cyan-500/40 text-cyan-200 text-xs font-semibold rounded-lg border border-cyan-400/40 cursor-pointer transition-colors"
+          >
+            Dock Back
+          </button>
+        </div>
+      </>
+    );
+  }
 
   if (!isOpen) return null;
 
@@ -1333,7 +1415,10 @@ export default function PathwayWindow() {
 
                     <div className="flex items-center gap-1.5 pt-0.5">
                       <a
-                        href={bookmarkletCode}
+                        ref={(el) => {
+                          if (el) el.setAttribute("href", bookmarkletCode);
+                        }}
+                        href="#bookmarklet"
                         onClick={async (e) => {
                           e.preventDefault();
                           e.stopPropagation();
@@ -1447,6 +1532,32 @@ export default function PathwayWindow() {
           </button>
         </div>
       </div>
+
+      {/* Optional Popout Blocked Fallback Banner */}
+      {pipFallbackNotice && (
+        <div className="bg-amber-50 border-b border-amber-200 px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] text-amber-900 shrink-0">
+          <span className="truncate font-medium">
+            Browser blocked automatic popout. Click to launch companion window:
+          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={openPopoutCompanion}
+              className="px-2 py-0.5 bg-[#022349] hover:bg-[#032e60] text-white rounded font-bold text-[10px] cursor-pointer"
+            >
+              Open Popout
+            </button>
+            <button
+              type="button"
+              onClick={() => setPipFallbackNotice(false)}
+              className="text-amber-700 hover:text-amber-950 font-bold px-1 cursor-pointer"
+              aria-label="Dismiss"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* =====================================================================
           LIVE DATE & TIME STATUS RIBBON (Interactive & Option-Driven)

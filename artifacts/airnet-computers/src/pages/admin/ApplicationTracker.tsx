@@ -37,7 +37,7 @@ import {
   getRejectedWhatsAppMessage,
   getOnHoldWhatsAppMessage,
 } from "../../lib/whatsapp-templates";
-import { formatDateDMY, formatDateTimeDMY } from "../../lib/dateUtils";
+import { formatDateDMY, formatDateTimeDMY, getTodayDMY } from "../../lib/dateUtils";
 
 export type ApplicationStep = {
   id: string;
@@ -217,13 +217,10 @@ export default function ApplicationTracker() {
   const [manualApplyUrl, setManualApplyUrl] = useState(false);
   const customServiceInputRef = useRef<HTMLInputElement>(null);
 
-  // Helper to format today's date as YYYY-MM-DD
-  const getTodayDateString = () => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, "0");
-    const day = String(today.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
+  // Extract automatic Date of Application from Apply at Airnet notes or task createdAt
+  const getTaskApplicationDate = (task: ApplicationTask): string => {
+    const match = task.notes?.match(/Date of Application:\s*([^\n\r]+)/i);
+    return formatDateDMY(match?.[1]?.trim() || task.createdAt);
   };
 
   // Form Data for New Application
@@ -241,7 +238,7 @@ export default function ApplicationTracker() {
     username: "",
     password: "",
     priority: "Normal" as "Low" | "Normal" | "Urgent",
-    targetDate: getTodayDateString(),
+    targetDate: "",
     assignedStaff: "",
     paymentType: "Cash",
     amountCharged: "",
@@ -334,7 +331,7 @@ export default function ApplicationTracker() {
       username: "",
       password: "",
       priority: "Normal",
-      targetDate: getTodayDateString(),
+      targetDate: "",
       assignedStaff: "",
       paymentType: "Cash",
       amountCharged: "",
@@ -988,8 +985,8 @@ Thank you for choosing Airnet Computers!`;
                   </div>
                 </div>
 
-                {/* Service, Ack Number, Deadline & Payment Row */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+                {/* Service, Ack Number, Dates & Payment Row */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-sm">
                   <div>
                     <span className="text-xs text-gray-400 uppercase font-semibold block">Service / Task</span>
                     <div className="flex items-center gap-2 mt-0.5">
@@ -1011,6 +1008,14 @@ Thank you for choosing Airnet Computers!`;
                   <div>
                     <span className="text-xs text-gray-400 uppercase font-semibold block">Ref / Ack Number</span>
                     <span className="font-mono text-gray-700">{task.applicationNumber || "— Not Assigned —"}</span>
+                  </div>
+
+                  <div>
+                    <span className="text-xs text-gray-400 uppercase font-semibold block">Date of Application</span>
+                    <span className="text-gray-700 flex items-center gap-1">
+                      <Calendar size={13} className="text-gray-400" />
+                      {getTaskApplicationDate(task)}
+                    </span>
                   </div>
 
                   <div>
@@ -1543,8 +1548,8 @@ Thank you for choosing Airnet Computers!`;
                 </div>
               )}
 
-              {/* Reference Number & Target Date */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Reference Number, Date of Application & Target Deadline */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-gray-600 block mb-1">
                     Application / Ack No. (Optional)
@@ -1559,7 +1564,19 @@ Thank you for choosing Airnet Computers!`;
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-gray-600 block mb-1">Target Completion Date</label>
+                  <label className="text-xs font-semibold text-gray-600 block mb-1">Date of Application</label>
+                  <input
+                    type="text"
+                    value={getTodayDMY()}
+                    readOnly
+                    className="w-full p-2.5 text-sm border border-gray-200 rounded-lg bg-gray-50 text-gray-600 cursor-not-allowed focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-gray-600 block mb-1">
+                    Target Deadline (Optional)
+                  </label>
                   <input
                     type="date"
                     value={formData.targetDate}
@@ -2019,7 +2036,7 @@ Thank you for choosing Airnet Computers!`;
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-gray-600 block mb-1">Target Date</label>
+                  <label className="text-xs font-semibold text-gray-600 block mb-1">Target Deadline (Optional)</label>
                   <input
                     type="date"
                     value={editingTask.targetDate || ""}

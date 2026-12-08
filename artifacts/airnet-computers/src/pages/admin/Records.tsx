@@ -347,7 +347,7 @@ export default function Records() {
   };
 
   const exportToCSV = () => {
-    const headers = ["SL No", "Customer ID", "Date", "Customer Name", "Mobile", "Service", "Amount Charged (INR)", "Paid Amount (INR)", "Due Amount (INR)", "Payment Type", "Notes"];
+    const headers = ["SL No", "Customer ID", "Date of Application", "Customer Name", "Mobile", "Service", "Amount Charged (INR)", "Paid Amount (INR)", "Due Amount (INR)", "Payment Type", "Notes"];
     const rows = filteredRecords.map((r, i) => [
       filteredRecords.length - i,
       r.customerId || "AN-MIGRATED",
@@ -561,7 +561,7 @@ export default function Records() {
             <tr className="bg-gray-50 border-b border-gray-200 text-sm text-gray-600">
               <th className="p-4 font-semibold">SL No.</th>
               <th className="p-4 font-semibold">Customer ID</th>
-              <th className="p-4 font-semibold">Date</th>
+              <th className="p-4 font-semibold">Date of Application</th>
               <th className="p-4 font-semibold">Customer Info</th>
               <th className="p-4 font-semibold">Service</th>
               <th className="p-4 font-semibold text-blue-900">Amount Charged</th>
@@ -962,7 +962,7 @@ export default function Records() {
                   <p className="font-mono font-bold text-base text-[#177d70] mt-0.5">{viewingRecord.customerId || "AN-MIGRATED"}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-gray-500 font-semibold uppercase">Date Logged</p>
+                  <p className="text-xs text-gray-500 font-semibold uppercase">Date of Application</p>
                   <p className="font-medium text-gray-800 mt-0.5">{formatDateTimeDMY(viewingRecord.createdAt)}</p>
                 </div>
               </div>

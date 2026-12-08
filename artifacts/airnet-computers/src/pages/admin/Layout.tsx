@@ -26,6 +26,7 @@ import {
   Route as RouteIcon
 } from "lucide-react";
 import PathwaySystemTray from "../../components/PathwaySystemTray";
+import PathwayWindow from "../../components/PathwayWindow";
 import ErrorBoundary from "../../components/ErrorBoundary";
 
 const Dashboard = lazy(() => import("./Dashboard"));
@@ -547,6 +548,10 @@ export default function AdminLayout() {
           </ErrorBoundary>
         </main>
       </div>
+      {/* Always-on-top Floating Pathway Desktop Window strictly inside authenticated Admin Panel */}
+      <ErrorBoundary fallbackTitle="Pathway Window Error">
+        <PathwayWindow />
+      </ErrorBoundary>
     </div>
   );
 }

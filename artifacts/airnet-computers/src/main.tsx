@@ -5,7 +5,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from './App.tsx';
 import { ModalProvider } from './context/ModalContext.tsx';
 import { PathwayProvider } from './context/PathwayContext.tsx';
-import PathwayWindow from './components/PathwayWindow.tsx';
 import './index.css';
 
 import PathwayPopout from './pages/admin/PathwayPopout.tsx';
@@ -33,8 +32,6 @@ function AdminFallback() {
 }
 
 function Root() {
-  const isPopout = typeof window !== "undefined" && window.location.pathname.includes("/admin/pathway/popout");
-
   return (
     <QueryClientProvider client={queryClient}>
       <ModalProvider>
@@ -48,12 +45,6 @@ function Root() {
               </Switch>
             </Suspense>
           </ErrorBoundary>
-          {/* Always-on-top Floating Desktop Window across all tabs and routes */}
-          {!isPopout && (
-            <ErrorBoundary fallbackTitle="Pathway Window Error">
-              <PathwayWindow />
-            </ErrorBoundary>
-          )}
         </PathwayProvider>
       </ModalProvider>
     </QueryClientProvider>

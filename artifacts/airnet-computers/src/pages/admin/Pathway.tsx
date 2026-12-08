@@ -218,7 +218,10 @@ export default function PathwayPage() {
               </div>
               <div className="mt-3 flex items-center gap-2">
                 <a
-                  href={bookmarkletCode}
+                  ref={(el) => {
+                    if (el) el.setAttribute("href", bookmarkletCode);
+                  }}
+                  href="#bookmarklet"
                   onClick={async (e) => {
                     // Prevent normal navigation if clicked directly
                     e.preventDefault();
