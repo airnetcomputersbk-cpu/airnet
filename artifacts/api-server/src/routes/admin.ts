@@ -32,6 +32,7 @@ import {
   deleteCustomerData,
   revealCustomerPassword,
 } from "../lib/customer-data-service";
+import { checklistsRouter } from "./checklists";
 
 export const adminRouter = Router();
 
@@ -3304,6 +3305,9 @@ adminRouter.post("/data/:id/reveal-password", async (req, res) => {
     res.status(500).json({ error: "Failed to reveal password" });
   }
 });
+
+// Document Checklists & WhatsApp Audit Logs (Admin-only, protected by authMiddleware)
+adminRouter.use(checklistsRouter);
 
 
 

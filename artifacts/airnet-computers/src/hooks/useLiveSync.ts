@@ -11,6 +11,7 @@ export type SyncEntity =
   | "settings"
   | "documents"
   | "data"
+  | "checklists"
   | "all";
 
 export interface SyncMessage {

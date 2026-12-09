@@ -682,7 +682,7 @@ export default function Dashboard() {
             </span>
           </div>
           <div className="mt-2 text-[11px] text-gray-500">
-            {notifStats.featuredCount} featured banners active
+            {notifStats.featuredCount} ongoing alerts active
           </div>
         </Link>
       </div>

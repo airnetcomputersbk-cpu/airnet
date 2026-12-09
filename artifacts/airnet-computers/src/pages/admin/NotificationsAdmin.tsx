@@ -55,7 +55,7 @@ export interface NotificationItem {
 
 const CATEGORIES = [
   "All",
-  "Featured ⭐",
+  "Ongoing ⭐",
   "Govt Jobs",
   "Scholarships",
   "Exams",
@@ -712,23 +712,28 @@ export default function NotificationsAdmin() {
           setViewingItem({ ...viewingItem, isFeatured: nextFeatured });
         }
         showSuccess(
-          nextFeatured ? "Marked as Featured ⭐" : "Removed from Featured",
+          nextFeatured ? "Marked as Ongoing ⭐" : "Removed from Ongoing",
           nextFeatured
-            ? `"${item.title}" is now pinned to the top of Featured notifications.`
+            ? `"${item.title}" is now marked as Ongoing and displayed at the top of notifications.`
             : `"${item.title}" has been moved back to Recently Added notifications according to its publication date.`
         );
       } else {
-        showError("Featured Update Failed", "Failed to update featured status.");
+        showError("Ongoing Update Failed", "Failed to update ongoing status.");
       }
     } catch (err: any) {
-      console.error("Featured toggle error:", err);
-      showError("Featured Update Error", err.message || "An error occurred while updating featured status.");
+      console.error("Ongoing toggle error:", err);
+      showError("Ongoing Update Error", err.message || "An error occurred while updating ongoing status.");
     }
   };
 
   // Filtered notifications
   const filteredNotifications = notifications.filter((item) => {
-    if (activeTab === "Featured ⭐" || activeTab === "Featured") {
+    if (
+      activeTab === "Ongoing ⭐" ||
+      activeTab === "Ongoing" ||
+      activeTab === "Featured ⭐" ||
+      activeTab === "Featured"
+    ) {
       if (!item.isFeatured) return false;
     } else if (activeTab === "Drafts") {
       if (item.status !== "Draft") return false;
@@ -815,12 +820,12 @@ export default function NotificationsAdmin() {
         <div className="bg-white p-5 rounded-xl border border-amber-200 shadow-sm flex items-center justify-between bg-gradient-to-br from-white to-amber-50/40">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-amber-800">
-              Featured Priority
+              Ongoing Priority
             </p>
             <h3 className="text-2xl font-extrabold text-amber-600 mt-1">
               {featuredCount}
             </h3>
-            <p className="text-xs text-amber-700/80 mt-0.5">Pinned to top</p>
+            <p className="text-xs text-amber-700/80 mt-0.5">Ongoing alerts</p>
           </div>
           <div className="w-12 h-12 bg-amber-100 text-amber-600 rounded-xl flex items-center justify-center">
             <Star className="w-6 h-6 fill-amber-500" />
@@ -938,7 +943,7 @@ export default function NotificationsAdmin() {
                   <th className="py-3 px-4">Category</th>
                   <th className="py-3 px-4">Vacancies & Eligibility</th>
                   <th className="py-3 px-4">Last Date</th>
-                  <th className="py-3 px-4 text-center">Featured Status</th>
+                  <th className="py-3 px-4 text-center">Ongoing Status</th>
                   <th className="py-3 px-4 text-center">Status</th>
                   <th className="py-3 px-4 text-center">Views</th>
                   <th className="py-3 px-4 text-right">Actions</th>
@@ -985,7 +990,7 @@ export default function NotificationsAdmin() {
                           {item.isFeatured && (
                             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">
                               <Star className="w-2.5 h-2.5 fill-amber-500 text-amber-500" />
-                              Featured
+                              Ongoing
                             </span>
                           )}
                           <span className="text-[11px] font-semibold text-blue-600 truncate">
@@ -1054,33 +1059,33 @@ export default function NotificationsAdmin() {
                         )}
                       </td>
 
-                      {/* Featured Status Action Column */}
+                      {/* Ongoing Status Action Column */}
                       <td className="py-3 px-4 text-center whitespace-nowrap">
                         {item.isFeatured ? (
                           <div className="inline-flex flex-col items-center gap-1">
                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs">
                               <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
-                              FEATURED
+                              ONGOING
                             </span>
                             <button
                               type="button"
                               onClick={() => handleToggleFeatured(item)}
-                              title="Click to remove from Featured and restore to Recently Added by publication date"
+                              title="Click to remove from Ongoing and restore to Recently Added by publication date"
                               className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold text-amber-900 bg-amber-50 hover:bg-amber-200 border border-amber-300 transition-colors cursor-pointer"
                             >
                               <X className="w-2.5 h-2.5" />
-                              <span>Remove Featured</span>
+                              <span>Remove Ongoing</span>
                             </button>
                           </div>
                         ) : (
                           <button
                             type="button"
                             onClick={() => handleToggleFeatured(item)}
-                            title="Click to mark as Featured (pin to the top on public website)"
+                            title="Click to mark as Ongoing (display at the top on public website)"
                             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 bg-slate-100 hover:bg-amber-50 hover:text-amber-800 hover:border-amber-300 border border-slate-200 transition-all active:scale-95 cursor-pointer"
                           >
                             <Star className="w-3.5 h-3.5 text-slate-400 group-hover:text-amber-500" />
-                            <span>Make Featured</span>
+                            <span>Make Ongoing</span>
                           </button>
                         )}
                       </td>
@@ -1117,7 +1122,7 @@ export default function NotificationsAdmin() {
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             onClick={() => handleToggleFeatured(item)}
-                            title={item.isFeatured ? "Remove Featured (Move back to Recently Added)" : "Make Featured (Pin to Top)"}
+                            title={item.isFeatured ? "Remove Ongoing (Move back to Recently Added)" : "Make Ongoing (Show in Ongoing section)"}
                             className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                               item.isFeatured
                                 ? "text-amber-600 bg-amber-50 hover:bg-amber-100 border border-amber-200"
@@ -1562,7 +1567,7 @@ export default function NotificationsAdmin() {
                     />
                     <span className="text-xs font-bold text-slate-700 flex items-center gap-1">
                       <Star className="w-3.5 h-3.5 text-amber-500" />
-                      Pin to Featured Alerts
+                      Mark as Ongoing Alerts
                     </span>
                   </label>
                 </div>
@@ -1783,7 +1788,7 @@ export default function NotificationsAdmin() {
                   }`}
                 >
                   <Star className={`w-3.5 h-3.5 ${viewingItem.isFeatured ? "fill-amber-500 text-amber-500" : ""}`} />
-                  <span>{viewingItem.isFeatured ? "Remove Featured" : "Make Featured"}</span>
+                  <span>{viewingItem.isFeatured ? "Remove Ongoing" : "Make Ongoing"}</span>
                 </button>
                 <span
                   className={`px-2.5 py-1 rounded-full text-xs font-bold ${

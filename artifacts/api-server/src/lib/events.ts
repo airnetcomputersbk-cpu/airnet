@@ -52,7 +52,7 @@ export function sseHandler(req: Request, res: Response): void {
 }
 
 export function broadcastEvent(
-  entity: "enquiries" | "tracker" | "records" | "services" | "government_services" | "notifications" | "settings" | "system" | "documents",
+  entity: "enquiries" | "tracker" | "records" | "services" | "government_services" | "notifications" | "settings" | "system" | "documents" | "checklists",
   action: "create" | "update" | "delete" | "refresh" | "bulk_delete" | "reorder",
   payload?: any,
 ): void {

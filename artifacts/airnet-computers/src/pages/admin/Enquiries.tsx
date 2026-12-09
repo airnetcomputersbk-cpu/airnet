@@ -60,11 +60,17 @@ export default function Enquiries() {
     isOpen: boolean;
     status: "Accepted" | "Rejected" | "On Hold" | null;
     application: NotificationApplication | null;
+    idempotencyKey?: string;
   }>({
     isOpen: false,
     status: null,
     application: null,
   });
+
+  const extractEnquiryApplicationDate = (enq: Enquiry): string => {
+    const match = enq.notes?.match(/Date of Application:\s*([^\n\r]+)/i);
+    return formatDateDMY(match?.[1]?.trim() || enq.createdAt);
+  };
 
   const fetchEnquiries = async (silent = false) => {
     if (!silent && enquiries.length === 0) {
@@ -190,11 +196,16 @@ export default function Enquiries() {
         setWhatsAppModal({
           isOpen: true,
           status: "Accepted",
+          idempotencyKey: `accept-enq-${enq.id}-${trackingId}`,
           application: {
+            enquiryId: enq.id,
+            taskId: data.task?.id,
+            serviceId: enq.serviceId,
             customerId: trackingId,
             customerName: enq.customerName,
             mobileNumber: enq.mobileNumber,
             serviceName: serviceLabel,
+            applicationDate: extractEnquiryApplicationDate(enq),
           }
         });
       } catch (err: any) {
@@ -640,11 +651,15 @@ export default function Enquiries() {
                           setWhatsAppModal({
                             isOpen: true,
                             status: mappedStatus,
+                            idempotencyKey: `manual-enq-${enq.id}-${Date.now()}`,
                             application: {
+                              enquiryId: enq.id,
+                              serviceId: enq.serviceId,
                               customerId: enq.customerId || `AN-${enq.id}`,
                               customerName: enq.customerName,
                               mobileNumber: enq.mobileNumber,
                               serviceName: getServiceLabel(enq),
+                              applicationDate: extractEnquiryApplicationDate(enq),
                             }
                           });
                         }}
@@ -1067,10 +1082,15 @@ export default function Enquiries() {
         isOpen={whatsAppModal.isOpen}
         status={whatsAppModal.status}
         application={whatsAppModal.application}
+        idempotencyKey={whatsAppModal.idempotencyKey}
         onClose={() => setWhatsAppModal({ isOpen: false, status: null, application: null })}
         onTrackerNavigate={() => {
           setWhatsAppModal({ isOpen: false, status: null, application: null });
           setLocation("/admin/tracker");
+        }}
+        onConfigureChecklist={(svcName) => {
+          setWhatsAppModal({ isOpen: false, status: null, application: null });
+          setLocation(`/admin/services?tab=checklists&configure=${encodeURIComponent(svcName)}`);
         }}
       />
     </div>

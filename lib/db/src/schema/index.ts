@@ -342,5 +342,94 @@ export const selectCustomerDataSchema = createSelectSchema(customerDataTable);
 export type CustomerData = typeof customerDataTable.$inferSelect;
 export type InsertCustomerData = typeof customerDataTable.$inferInsert;
 
+// ============================================================================
+// DOCUMENT CHECKLIST & WHATSAPP AUDIT LOG TABLES
+// ============================================================================
+
+export const checklistServicesTable = pgTable("checklist_services", {
+  id: serial("id").primaryKey(),
+  serviceKey: text("service_key").notNull().unique(),
+  serviceId: text("service_id").references(() => servicesTable.id, { onDelete: "set null" }),
+  serviceName: text("service_name").notNull(),
+  category: text("category").default("General").notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  displayOrder: integer("display_order").default(0).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => [
+  index("idx_checklist_services_key").on(table.serviceKey),
+  index("idx_checklist_services_name").on(table.serviceName),
+  index("idx_checklist_services_active").on(table.isActive),
+]);
+
+export const serviceDocumentChecklistsTable = pgTable("service_document_checklists", {
+  id: serial("id").primaryKey(),
+  checklistServiceId: integer("checklist_service_id").references(() => checklistServicesTable.id, { onDelete: "cascade" }).notNull(),
+  serviceKey: text("service_key").notNull(),
+  serviceName: text("service_name").notNull(),
+  documentName: text("document_name").notNull(),
+  documentIcon: text("document_icon").default("📄").notNull(),
+  documentDescription: text("document_description"),
+  requirementType: text("requirement_type").default("Generally Required").notNull(), // 'Generally Required' | 'Mandatory' | 'Conditional' | 'Optional'
+  conditionalTag: text("conditional_tag"), // 'If Applicable' | 'If Available' | null
+  displayOrder: integer("display_order").default(0).notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => [
+  index("idx_doc_checklists_service_id").on(table.checklistServiceId),
+  index("idx_doc_checklists_service_key").on(table.serviceKey),
+  index("idx_doc_checklists_order").on(table.checklistServiceId, table.displayOrder),
+]);
+
+export type ChecklistSnapshotItem = {
+  id?: number;
+  documentName: string;
+  documentIcon: string;
+  documentDescription?: string | null;
+  requirementType: string;
+  conditionalTag?: string | null;
+  displayOrder: number;
+};
+
+export const whatsappMessageLogsTable = pgTable("whatsapp_message_logs", {
+  id: serial("id").primaryKey(),
+  idempotencyKey: text("idempotency_key").notNull().unique(),
+  enquiryId: integer("enquiry_id"),
+  taskId: integer("task_id"),
+  customerId: text("customer_id").notNull(),
+  customerName: text("customer_name").notNull(),
+  mobileNumber: text("mobile_number").notNull(),
+  checklistServiceId: integer("checklist_service_id").references(() => checklistServicesTable.id, { onDelete: "set null" }),
+  serviceKey: text("service_key"),
+  serviceName: text("service_name").notNull(),
+  includeConfirmation: boolean("include_confirmation").default(true).notNull(),
+  includeChecklist: boolean("include_checklist").default(true).notNull(),
+  checklistSnapshot: jsonb("checklist_snapshot").$type<ChecklistSnapshotItem[]>().default([]).notNull(),
+  messageContent: text("message_content").notNull(),
+  initiatedBy: text("initiated_by").default("Admin").notNull(),
+  sendStatus: text("send_status").default("initiated").notNull(), // 'initiated' | 'sent' | 'failed'
+  deliveryChannel: text("delivery_channel").default("whatsapp_web").notNull(), // 'whatsapp_web' | 'cloud_api'
+  whatsappMessageRef: text("whatsapp_message_ref"),
+  failureReason: text("failure_reason"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => [
+  index("idx_wa_logs_customer_id").on(table.customerId),
+  index("idx_wa_logs_enquiry_id").on(table.enquiryId),
+  index("idx_wa_logs_task_id").on(table.taskId),
+  index("idx_wa_logs_status").on(table.sendStatus),
+]);
+
+export const insertChecklistServiceSchema = createInsertSchema(checklistServicesTable).omit({ id: true, createdAt: true, updatedAt: true });
+export const selectChecklistServiceSchema = createSelectSchema(checklistServicesTable);
+export const insertServiceDocumentChecklistSchema = createInsertSchema(serviceDocumentChecklistsTable).omit({ id: true, updatedAt: true });
+export const selectServiceDocumentChecklistSchema = createSelectSchema(serviceDocumentChecklistsTable);
+export const insertWhatsappMessageLogSchema = createInsertSchema(whatsappMessageLogsTable).omit({ id: true, createdAt: true, updatedAt: true });
+export const selectWhatsappMessageLogSchema = createSelectSchema(whatsappMessageLogsTable);
+
+export type ChecklistService = typeof checklistServicesTable.$inferSelect;
+export type ServiceDocumentChecklistItem = typeof serviceDocumentChecklistsTable.$inferSelect;
+export type WhatsappMessageLog = typeof whatsappMessageLogsTable.$inferSelect;
+
 
 

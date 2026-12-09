@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
-import { Plus, Pencil, Trash2, X, Search, Check, FileText } from "lucide-react";
+import { Plus, Pencil, Trash2, X, Search, Check, FileText, FileCheck2 } from "lucide-react";
 import { useGetServices } from "@workspace/api-client-react";
 import { useModal } from "../../context/ModalContext";
 import { useLiveSync } from "../../hooks/useLiveSync";
+import DocumentChecklistsPanel from "../../components/DocumentChecklistsPanel";
 
 const CATEGORY_THEME_PRESETS: Record<string, { accent: string; icon: string }> = {
   "Identity": { accent: "bg-[#e5f0ea]", icon: "IdCard" },
@@ -15,6 +16,19 @@ const CATEGORY_THEME_PRESETS: Record<string, { accent: string; icon: string }> =
 
 export default function Services() {
   const { showSuccess, showError, showWarning, confirmDelete } = useModal();
+  const [activeTab, setActiveTab] = useState<"services" | "checklists">(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("tab") === "checklists") return "checklists";
+    }
+    return "services";
+  });
+  const [configureServiceName, setConfigureServiceName] = useState<string | null>(() => {
+    if (typeof window !== "undefined") {
+      return new URLSearchParams(window.location.search).get("configure");
+    }
+    return null;
+  });
   const [isAdding, setIsAdding] = useState(false);
   const [editingService, setEditingService] = useState<any | null>(null);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
@@ -191,14 +205,49 @@ export default function Services() {
             Create, edit, and organize services displayed to customers on the Airnet Computers website.
           </p>
         </div>
-        <button 
-          onClick={() => { setIsAdding(true); setEditingService(null); }}
-          className="flex items-center gap-2 bg-[#2563eb] text-white px-4 py-2.5 rounded-lg font-semibold hover:bg-blue-700 transition-colors shadow-sm self-start sm:self-auto"
+        {activeTab === "services" && (
+          <button 
+            onClick={() => { setIsAdding(true); setEditingService(null); }}
+            className="flex items-center gap-2 bg-[#2563eb] text-white px-4 py-2.5 rounded-lg font-semibold hover:bg-blue-700 transition-colors shadow-sm self-start sm:self-auto cursor-pointer"
+          >
+            <Plus size={18} />
+            Add Service
+          </button>
+        )}
+      </div>
+
+      {/* Section Switcher within Services Management */}
+      <div className="flex items-center gap-2 border-b border-gray-200 pb-1">
+        <button
+          type="button"
+          onClick={() => setActiveTab("services")}
+          className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-2 cursor-pointer ${
+            activeTab === "services"
+              ? "bg-[#032e60] text-white shadow-xs"
+              : "text-gray-600 hover:bg-gray-100"
+          }`}
         >
-          <Plus size={18} />
-          Add Service
+          <FileText size={16} />
+          <span>Website Services Catalog</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("checklists")}
+          className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-2 cursor-pointer ${
+            activeTab === "checklists"
+              ? "bg-[#032e60] text-white shadow-xs"
+              : "text-gray-600 hover:bg-gray-100"
+          }`}
+        >
+          <FileCheck2 size={16} />
+          <span>Document Checklists (WhatsApp)</span>
         </button>
       </div>
+
+      {activeTab === "checklists" ? (
+        <DocumentChecklistsPanel preselectServiceName={configureServiceName} />
+      ) : (
+        <>
 
       {/* Add New Service Form */}
       {isAdding && (
@@ -523,6 +572,8 @@ export default function Services() {
             </form>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

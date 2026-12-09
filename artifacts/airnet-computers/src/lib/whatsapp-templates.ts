@@ -3,6 +3,21 @@ export interface NotificationApplication {
   customerName: string;
   mobileNumber: string;
   serviceName: string;
+  enquiryId?: number;
+  taskId?: number;
+  serviceId?: string | null;
+  applicationDate?: string;
+}
+
+export interface ChecklistDocumentItem {
+  id?: number;
+  documentName: string;
+  documentIcon: string;
+  documentDescription?: string | null;
+  requirementType: "Generally Required" | "Mandatory" | "Conditional" | "Optional" | string;
+  conditionalTag?: "If Applicable" | "If Available" | string | null;
+  displayOrder?: number;
+  isActive?: boolean;
 }
 
 export const AIRNET_MAPS_URL = "https://maps.app.goo.gl/boUHFrmjBcsLkwms9";
@@ -137,4 +152,119 @@ export function openWhatsAppChat(customerMobile: string, messageText: string): v
   }
   const url = `https://wa.me/91${cleanPhone}?text=${encodeURIComponent(messageText)}`;
   window.open(url, "_blank");
+}
+
+/**
+ * Formats checklist document items into numbered icon lines while preserving conditional tags.
+ */
+export function formatDocumentChecklistLines(items: ChecklistDocumentItem[]): string {
+  const activeItems = (items || []).filter((item) => item && item.isActive !== false && item.documentName?.trim());
+  if (activeItems.length === 0) return "";
+
+  return activeItems
+    .map((item, idx) => {
+      const icon = (item.documentIcon || "📄").trim();
+      const name = item.documentName.trim();
+      let suffix = "";
+
+      if (item.conditionalTag === "If Applicable") {
+        suffix = " — ⚪ If Applicable";
+      } else if (item.conditionalTag === "If Available") {
+        suffix = " — ⚪ If Available";
+      } else if (item.requirementType === "Conditional") {
+        suffix = ` — ⚪ ${item.documentDescription?.trim() || "If Applicable"}`;
+      } else if (item.requirementType === "Optional") {
+        suffix = item.documentDescription?.trim()
+          ? ` — ⚪ Optional (${item.documentDescription.trim()})`
+          : " — ⚪ Optional";
+      } else if (item.requirementType === "Mandatory") {
+        suffix = item.documentDescription?.trim() ? ` (${item.documentDescription.trim()})` : "";
+      } else if (item.documentDescription?.trim()) {
+        suffix = ` (${item.documentDescription.trim()})`;
+      }
+
+      return `${idx + 1}. ${icon} ${name}${suffix}`;
+    })
+    .join("\n");
+}
+
+/**
+ * Dynamic WhatsApp Application Confirmation & Document Checklist Message Builder
+ */
+export function buildAcceptanceChecklistWhatsAppMessage({
+  customerId,
+  customerName,
+  serviceName,
+  applicationDate,
+  checklistServiceName,
+  items,
+  includeConfirmation,
+  includeChecklist,
+}: {
+  customerId?: string;
+  customerName?: string;
+  serviceName?: string;
+  applicationDate?: string;
+  checklistServiceName?: string | null;
+  items: ChecklistDocumentItem[];
+  includeConfirmation: boolean;
+  includeChecklist: boolean;
+}): string {
+  if (!includeConfirmation && !includeChecklist) return "";
+
+  const safeId = customerId || "AN-Pending";
+  const safeName = customerName || "Customer";
+  const safeService = checklistServiceName || serviceName || "Online Service";
+  const safeDate = applicationDate || "-";
+
+  const sections: string[] = [];
+
+  if (includeConfirmation) {
+    sections.push(`🎉 *AIRNET COMPUTERS – APPLICATION CONFIRMATION*
+
+Dear *${safeName}*,
+
+Your application has been successfully accepted! ✅
+
+📋 *APPLICATION DETAILS*
+
+🆔 Customer ID: ${safeId}
+👤 Customer Name: ${safeName}
+📝 Applied Service: ${serviceName || safeService}
+📅 Application Date: ${safeDate}
+📌 Application Status: Accepted`);
+  }
+
+  const checklistBody = formatDocumentChecklistLines(items);
+  if (includeChecklist && checklistBody) {
+    const headerLines = !includeConfirmation
+      ? `🆔 Customer ID: ${safeId}\n👤 Customer Name: ${safeName}\n\n`
+      : "";
+    sections.push(`${headerLines}📂 *DOCUMENTS REQUIRED*
+
+Please arrange the following documents for your *${safeService}* application:
+
+${checklistBody}`);
+  }
+
+  sections.push(`📢 *IMPORTANT INSTRUCTIONS*
+
+• Please arrange the applicable documents.
+• Ensure that the information and documents are clear and readable.
+• Contact AIRNET COMPUTERS if you need assistance.
+• The final document requirements may depend on the applicable government department and your individual case.
+
+📍 *AIRNET COMPUTERS*
+Haralayya Chowk, Basavakalyan
+
+📍 Google Maps:
+${AIRNET_MAPS_URL}
+
+📞 Helpline: ${AIRNET_HELPLINE_DISPLAY}
+
+Thank you for choosing AIRNET COMPUTERS! 🙏
+
+*Your Trusted Digital Service Partner.*`);
+
+  return sections.join("\n\n");
 }

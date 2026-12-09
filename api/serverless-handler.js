@@ -20703,11 +20703,11 @@ var require_router = __commonJS({
     var slice = Array.prototype.slice;
     var flatten = Array.prototype.flat;
     var methods = METHODS.map((method) => method.toLowerCase());
-    module.exports = Router6;
+    module.exports = Router7;
     module.exports.Route = Route;
-    function Router6(options) {
-      if (!(this instanceof Router6)) {
-        return new Router6(options);
+    function Router7(options) {
+      if (!(this instanceof Router7)) {
+        return new Router7(options);
       }
       const opts = options || {};
       function router3(req2, res, next) {
@@ -20721,9 +20721,9 @@ var require_router = __commonJS({
       router3.stack = [];
       return router3;
     }
-    Router6.prototype = function() {
+    Router7.prototype = function() {
     };
-    Router6.prototype.param = function param2(name2, fn) {
+    Router7.prototype.param = function param2(name2, fn) {
       if (!name2) {
         throw new TypeError("argument name is required");
       }
@@ -20743,7 +20743,7 @@ var require_router = __commonJS({
       params.push(fn);
       return this;
     };
-    Router6.prototype.handle = function handle(req2, res, callback) {
+    Router7.prototype.handle = function handle(req2, res, callback) {
       if (!callback) {
         throw new TypeError("argument callback is required");
       }
@@ -20870,7 +20870,7 @@ var require_router = __commonJS({
         }
       }
     };
-    Router6.prototype.use = function use(handler2) {
+    Router7.prototype.use = function use(handler2) {
       let offset = 0;
       let path7 = "/";
       if (typeof handler2 !== "function") {
@@ -20903,7 +20903,7 @@ var require_router = __commonJS({
       }
       return this;
     };
-    Router6.prototype.route = function route(path7) {
+    Router7.prototype.route = function route(path7) {
       const route2 = new Route(path7);
       const layer = new Layer(path7, {
         sensitive: this.caseSensitive,
@@ -20918,7 +20918,7 @@ var require_router = __commonJS({
       return route2;
     };
     methods.concat("all").forEach(function(method) {
-      Router6.prototype[method] = function(path7) {
+      Router7.prototype[method] = function(path7) {
         const route = this.route(path7);
         route[method].apply(route, slice.call(arguments, 1));
         return this;
@@ -21101,7 +21101,7 @@ var require_application = __commonJS({
     var compileTrust = require_utils3().compileTrust;
     var resolve = __require("node:path").resolve;
     var once = require_once();
-    var Router6 = require_router();
+    var Router7 = require_router();
     var slice = Array.prototype.slice;
     var flatten = Array.prototype.flat;
     var app2 = exports = module.exports = {};
@@ -21117,7 +21117,7 @@ var require_application = __commonJS({
         enumerable: true,
         get: function getrouter() {
           if (router3 === null) {
-            router3 = new Router6({
+            router3 = new Router7({
               caseSensitive: this.enabled("case sensitive routing"),
               strict: this.enabled("strict routing")
             });
@@ -23786,7 +23786,7 @@ var require_express = __commonJS({
     var EventEmitter = __require("node:events").EventEmitter;
     var mixin = require_merge_descriptors();
     var proto = require_application();
-    var Router6 = require_router();
+    var Router7 = require_router();
     var req2 = require_request();
     var res = require_response();
     exports = module.exports = createApplication;
@@ -23808,8 +23808,8 @@ var require_express = __commonJS({
     exports.application = proto;
     exports.request = req2;
     exports.response = res;
-    exports.Route = Router6.Route;
-    exports.Router = Router6;
+    exports.Route = Router7.Route;
+    exports.Router = Router7;
     exports.json = bodyParser.json;
     exports.raw = bodyParser.raw;
     exports.static = require_serve_static();
@@ -55106,6 +55106,7 @@ __export(schema_exports, {
   applicationTasksTable: () => applicationTasksTable,
   chatConversationsTable: () => chatConversationsTable,
   chatMessagesTable: () => chatMessagesTable,
+  checklistServicesTable: () => checklistServicesTable,
   customerDataTable: () => customerDataTable,
   customerDocumentsTable: () => customerDocumentsTable,
   dailyReportLogsTable: () => dailyReportLogsTable,
@@ -55116,6 +55117,7 @@ __export(schema_exports, {
   insertApplicationTaskSchema: () => insertApplicationTaskSchema,
   insertChatConversationSchema: () => insertChatConversationSchema,
   insertChatMessageSchema: () => insertChatMessageSchema,
+  insertChecklistServiceSchema: () => insertChecklistServiceSchema,
   insertCustomerDataSchema: () => insertCustomerDataSchema,
   insertCustomerDocumentSchema: () => insertCustomerDocumentSchema,
   insertDailyReportLogSchema: () => insertDailyReportLogSchema,
@@ -55126,13 +55128,16 @@ __export(schema_exports, {
   insertNotificationSchema: () => insertNotificationSchema,
   insertRecordSchema: () => insertRecordSchema,
   insertReportSettingsSchema: () => insertReportSettingsSchema,
+  insertServiceDocumentChecklistSchema: () => insertServiceDocumentChecklistSchema,
   insertServiceSchema: () => insertServiceSchema,
+  insertWhatsappMessageLogSchema: () => insertWhatsappMessageLogSchema,
   notificationsTable: () => notificationsTable,
   recordsTable: () => recordsTable,
   reportSettingsTable: () => reportSettingsTable,
   selectApplicationTaskSchema: () => selectApplicationTaskSchema,
   selectChatConversationSchema: () => selectChatConversationSchema,
   selectChatMessageSchema: () => selectChatMessageSchema,
+  selectChecklistServiceSchema: () => selectChecklistServiceSchema,
   selectCustomerDataSchema: () => selectCustomerDataSchema,
   selectCustomerDocumentSchema: () => selectCustomerDocumentSchema,
   selectDailyReportLogSchema: () => selectDailyReportLogSchema,
@@ -55143,10 +55148,14 @@ __export(schema_exports, {
   selectNotificationSchema: () => selectNotificationSchema,
   selectRecordSchema: () => selectRecordSchema,
   selectReportSettingsSchema: () => selectReportSettingsSchema,
+  selectServiceDocumentChecklistSchema: () => selectServiceDocumentChecklistSchema,
   selectServiceSchema: () => selectServiceSchema,
-  servicesTable: () => servicesTable
+  selectWhatsappMessageLogSchema: () => selectWhatsappMessageLogSchema,
+  serviceDocumentChecklistsTable: () => serviceDocumentChecklistsTable,
+  servicesTable: () => servicesTable,
+  whatsappMessageLogsTable: () => whatsappMessageLogsTable
 });
-var servicesTable, enquiriesTable, chatConversationsTable, chatMessagesTable, recordsTable, applicationTasksTable, notificationsTable, insertServiceSchema, selectServiceSchema, insertEnquirySchema, selectEnquirySchema, insertChatConversationSchema, selectChatConversationSchema, insertChatMessageSchema, selectChatMessageSchema, insertRecordSchema, selectRecordSchema, insertApplicationTaskSchema, selectApplicationTaskSchema, insertNotificationSchema, selectNotificationSchema, reportSettingsTable, dailyReportLogsTable, insertReportSettingsSchema, selectReportSettingsSchema, insertDailyReportLogSchema, selectDailyReportLogSchema, googleDriveSettingsTable, customerDocumentsTable, documentActivityLogsTable, insertGoogleDriveSettingsSchema, selectGoogleDriveSettingsSchema, insertCustomerDocumentSchema, selectCustomerDocumentSchema, insertDocumentActivityLogSchema, selectDocumentActivityLogSchema, governmentServicesTable, insertGovernmentServiceSchema, selectGovernmentServiceSchema, customerDataTable, insertCustomerDataSchema, selectCustomerDataSchema;
+var servicesTable, enquiriesTable, chatConversationsTable, chatMessagesTable, recordsTable, applicationTasksTable, notificationsTable, insertServiceSchema, selectServiceSchema, insertEnquirySchema, selectEnquirySchema, insertChatConversationSchema, selectChatConversationSchema, insertChatMessageSchema, selectChatMessageSchema, insertRecordSchema, selectRecordSchema, insertApplicationTaskSchema, selectApplicationTaskSchema, insertNotificationSchema, selectNotificationSchema, reportSettingsTable, dailyReportLogsTable, insertReportSettingsSchema, selectReportSettingsSchema, insertDailyReportLogSchema, selectDailyReportLogSchema, googleDriveSettingsTable, customerDocumentsTable, documentActivityLogsTable, insertGoogleDriveSettingsSchema, selectGoogleDriveSettingsSchema, insertCustomerDocumentSchema, selectCustomerDocumentSchema, insertDocumentActivityLogSchema, selectDocumentActivityLogSchema, governmentServicesTable, insertGovernmentServiceSchema, selectGovernmentServiceSchema, customerDataTable, insertCustomerDataSchema, selectCustomerDataSchema, checklistServicesTable, serviceDocumentChecklistsTable, whatsappMessageLogsTable, insertChecklistServiceSchema, selectChecklistServiceSchema, insertServiceDocumentChecklistSchema, selectServiceDocumentChecklistSchema, insertWhatsappMessageLogSchema, selectWhatsappMessageLogSchema;
 var init_schema2 = __esm({
   "../../lib/db/src/schema/index.ts"() {
     "use strict";
@@ -55450,6 +55459,77 @@ var init_schema2 = __esm({
     ]);
     insertCustomerDataSchema = createInsertSchema(customerDataTable).omit({ id: true, createdAt: true, updatedAt: true });
     selectCustomerDataSchema = createSelectSchema(customerDataTable);
+    checklistServicesTable = pgTable("checklist_services", {
+      id: serial("id").primaryKey(),
+      serviceKey: text("service_key").notNull().unique(),
+      serviceId: text("service_id").references(() => servicesTable.id, { onDelete: "set null" }),
+      serviceName: text("service_name").notNull(),
+      category: text("category").default("General").notNull(),
+      isActive: boolean("is_active").default(true).notNull(),
+      displayOrder: integer("display_order").default(0).notNull(),
+      createdAt: timestamp("created_at").defaultNow().notNull(),
+      updatedAt: timestamp("updated_at").defaultNow().notNull()
+    }, (table) => [
+      index("idx_checklist_services_key").on(table.serviceKey),
+      index("idx_checklist_services_name").on(table.serviceName),
+      index("idx_checklist_services_active").on(table.isActive)
+    ]);
+    serviceDocumentChecklistsTable = pgTable("service_document_checklists", {
+      id: serial("id").primaryKey(),
+      checklistServiceId: integer("checklist_service_id").references(() => checklistServicesTable.id, { onDelete: "cascade" }).notNull(),
+      serviceKey: text("service_key").notNull(),
+      serviceName: text("service_name").notNull(),
+      documentName: text("document_name").notNull(),
+      documentIcon: text("document_icon").default("\u{1F4C4}").notNull(),
+      documentDescription: text("document_description"),
+      requirementType: text("requirement_type").default("Generally Required").notNull(),
+      // 'Generally Required' | 'Mandatory' | 'Conditional' | 'Optional'
+      conditionalTag: text("conditional_tag"),
+      // 'If Applicable' | 'If Available' | null
+      displayOrder: integer("display_order").default(0).notNull(),
+      isActive: boolean("is_active").default(true).notNull(),
+      updatedAt: timestamp("updated_at").defaultNow().notNull()
+    }, (table) => [
+      index("idx_doc_checklists_service_id").on(table.checklistServiceId),
+      index("idx_doc_checklists_service_key").on(table.serviceKey),
+      index("idx_doc_checklists_order").on(table.checklistServiceId, table.displayOrder)
+    ]);
+    whatsappMessageLogsTable = pgTable("whatsapp_message_logs", {
+      id: serial("id").primaryKey(),
+      idempotencyKey: text("idempotency_key").notNull().unique(),
+      enquiryId: integer("enquiry_id"),
+      taskId: integer("task_id"),
+      customerId: text("customer_id").notNull(),
+      customerName: text("customer_name").notNull(),
+      mobileNumber: text("mobile_number").notNull(),
+      checklistServiceId: integer("checklist_service_id").references(() => checklistServicesTable.id, { onDelete: "set null" }),
+      serviceKey: text("service_key"),
+      serviceName: text("service_name").notNull(),
+      includeConfirmation: boolean("include_confirmation").default(true).notNull(),
+      includeChecklist: boolean("include_checklist").default(true).notNull(),
+      checklistSnapshot: jsonb("checklist_snapshot").$type().default([]).notNull(),
+      messageContent: text("message_content").notNull(),
+      initiatedBy: text("initiated_by").default("Admin").notNull(),
+      sendStatus: text("send_status").default("initiated").notNull(),
+      // 'initiated' | 'sent' | 'failed'
+      deliveryChannel: text("delivery_channel").default("whatsapp_web").notNull(),
+      // 'whatsapp_web' | 'cloud_api'
+      whatsappMessageRef: text("whatsapp_message_ref"),
+      failureReason: text("failure_reason"),
+      createdAt: timestamp("created_at").defaultNow().notNull(),
+      updatedAt: timestamp("updated_at").defaultNow().notNull()
+    }, (table) => [
+      index("idx_wa_logs_customer_id").on(table.customerId),
+      index("idx_wa_logs_enquiry_id").on(table.enquiryId),
+      index("idx_wa_logs_task_id").on(table.taskId),
+      index("idx_wa_logs_status").on(table.sendStatus)
+    ]);
+    insertChecklistServiceSchema = createInsertSchema(checklistServicesTable).omit({ id: true, createdAt: true, updatedAt: true });
+    selectChecklistServiceSchema = createSelectSchema(checklistServicesTable);
+    insertServiceDocumentChecklistSchema = createInsertSchema(serviceDocumentChecklistsTable).omit({ id: true, updatedAt: true });
+    selectServiceDocumentChecklistSchema = createSelectSchema(serviceDocumentChecklistsTable);
+    insertWhatsappMessageLogSchema = createInsertSchema(whatsappMessageLogsTable).omit({ id: true, createdAt: true, updatedAt: true });
+    selectWhatsappMessageLogSchema = createSelectSchema(whatsappMessageLogsTable);
   }
 });
 
@@ -55459,6 +55539,7 @@ __export(src_exports, {
   applicationTasksTable: () => applicationTasksTable,
   chatConversationsTable: () => chatConversationsTable,
   chatMessagesTable: () => chatMessagesTable,
+  checklistServicesTable: () => checklistServicesTable,
   customerDataTable: () => customerDataTable,
   customerDocumentsTable: () => customerDocumentsTable,
   dailyReportLogsTable: () => dailyReportLogsTable,
@@ -55470,6 +55551,7 @@ __export(src_exports, {
   insertApplicationTaskSchema: () => insertApplicationTaskSchema,
   insertChatConversationSchema: () => insertChatConversationSchema,
   insertChatMessageSchema: () => insertChatMessageSchema,
+  insertChecklistServiceSchema: () => insertChecklistServiceSchema,
   insertCustomerDataSchema: () => insertCustomerDataSchema,
   insertCustomerDocumentSchema: () => insertCustomerDocumentSchema,
   insertDailyReportLogSchema: () => insertDailyReportLogSchema,
@@ -55480,7 +55562,9 @@ __export(src_exports, {
   insertNotificationSchema: () => insertNotificationSchema,
   insertRecordSchema: () => insertRecordSchema,
   insertReportSettingsSchema: () => insertReportSettingsSchema,
+  insertServiceDocumentChecklistSchema: () => insertServiceDocumentChecklistSchema,
   insertServiceSchema: () => insertServiceSchema,
+  insertWhatsappMessageLogSchema: () => insertWhatsappMessageLogSchema,
   notificationsTable: () => notificationsTable,
   pool: () => pool,
   recordsTable: () => recordsTable,
@@ -55488,6 +55572,7 @@ __export(src_exports, {
   selectApplicationTaskSchema: () => selectApplicationTaskSchema,
   selectChatConversationSchema: () => selectChatConversationSchema,
   selectChatMessageSchema: () => selectChatMessageSchema,
+  selectChecklistServiceSchema: () => selectChecklistServiceSchema,
   selectCustomerDataSchema: () => selectCustomerDataSchema,
   selectCustomerDocumentSchema: () => selectCustomerDocumentSchema,
   selectDailyReportLogSchema: () => selectDailyReportLogSchema,
@@ -55498,8 +55583,12 @@ __export(src_exports, {
   selectNotificationSchema: () => selectNotificationSchema,
   selectRecordSchema: () => selectRecordSchema,
   selectReportSettingsSchema: () => selectReportSettingsSchema,
+  selectServiceDocumentChecklistSchema: () => selectServiceDocumentChecklistSchema,
   selectServiceSchema: () => selectServiceSchema,
-  servicesTable: () => servicesTable
+  selectWhatsappMessageLogSchema: () => selectWhatsappMessageLogSchema,
+  serviceDocumentChecklistsTable: () => serviceDocumentChecklistsTable,
+  servicesTable: () => servicesTable,
+  whatsappMessageLogsTable: () => whatsappMessageLogsTable
 });
 var Pool3, defaultDbUrl, dbConnectionString, isServerless, pool, db;
 var init_src = __esm({
@@ -59679,6 +59768,1305 @@ var init_customer_data_service = __esm({
   }
 });
 
+// src/lib/document-checklist-seed.ts
+function normalizeChecklistKey(val) {
+  return (val || "").toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, " ").trim();
+}
+async function seedDocumentChecklists(forceMissingOnly = true) {
+  const existingServices = await db.select().from(checklistServicesTable);
+  const existingByKey = new Map(existingServices.map((s) => [s.serviceKey, s]));
+  const publicServices = await db.select({ id: servicesTable.id }).from(servicesTable);
+  const validPublicIds = new Set(publicServices.map((s) => s.id));
+  let insertedServices = 0;
+  let insertedItems = 0;
+  for (const seed of DOCX_DEFAULT_CHECKLIST_SERVICES) {
+    const validLinkedId = seed.linkedServiceId && validPublicIds.has(seed.linkedServiceId) ? seed.linkedServiceId : null;
+    let serviceRow = existingByKey.get(seed.serviceKey);
+    if (!serviceRow) {
+      const [created] = await db.insert(checklistServicesTable).values({
+        serviceKey: seed.serviceKey,
+        serviceId: validLinkedId,
+        serviceName: seed.serviceName,
+        category: seed.category,
+        isActive: true,
+        displayOrder: seed.displayOrder
+      }).returning();
+      serviceRow = created;
+      insertedServices++;
+    } else if (!forceMissingOnly) {
+      const [updated] = await db.update(checklistServicesTable).set({
+        serviceName: seed.serviceName,
+        category: seed.category,
+        isActive: true,
+        displayOrder: seed.displayOrder,
+        updatedAt: /* @__PURE__ */ new Date()
+      }).where(eq(checklistServicesTable.id, serviceRow.id)).returning();
+      serviceRow = updated;
+    }
+    const existingItems = await db.select().from(serviceDocumentChecklistsTable).where(eq(serviceDocumentChecklistsTable.checklistServiceId, serviceRow.id));
+    if (existingItems.length === 0 || !forceMissingOnly) {
+      if (!forceMissingOnly && existingItems.length > 0) {
+        await db.delete(serviceDocumentChecklistsTable).where(eq(serviceDocumentChecklistsTable.checklistServiceId, serviceRow.id));
+      }
+      if (seed.items.length > 0) {
+        await db.insert(serviceDocumentChecklistsTable).values(
+          seed.items.map((item, idx) => ({
+            checklistServiceId: serviceRow.id,
+            serviceKey: seed.serviceKey,
+            serviceName: seed.serviceName,
+            documentName: item.documentName,
+            documentIcon: item.documentIcon || "\u{1F4C4}",
+            documentDescription: item.documentDescription || null,
+            requirementType: item.requirementType,
+            conditionalTag: item.conditionalTag || null,
+            displayOrder: idx + 1,
+            isActive: true
+          }))
+        );
+        insertedItems += seed.items.length;
+      }
+    }
+  }
+  return { insertedServices, insertedItems };
+}
+async function ensureChecklistTablesExist() {
+  if (schemaEnsured) return;
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS "checklist_services" (
+      "id" serial PRIMARY KEY NOT NULL,
+      "service_key" text NOT NULL UNIQUE,
+      "service_id" text REFERENCES "services"("id") ON DELETE SET NULL,
+      "service_name" text NOT NULL,
+      "category" text DEFAULT 'General' NOT NULL,
+      "is_active" boolean DEFAULT true NOT NULL,
+      "display_order" integer DEFAULT 0 NOT NULL,
+      "created_at" timestamp DEFAULT now() NOT NULL,
+      "updated_at" timestamp DEFAULT now() NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS "idx_checklist_services_key" ON "checklist_services" ("service_key");
+    CREATE INDEX IF NOT EXISTS "idx_checklist_services_name" ON "checklist_services" ("service_name");
+    CREATE INDEX IF NOT EXISTS "idx_checklist_services_active" ON "checklist_services" ("is_active");
+
+    CREATE TABLE IF NOT EXISTS "service_document_checklists" (
+      "id" serial PRIMARY KEY NOT NULL,
+      "checklist_service_id" integer NOT NULL REFERENCES "checklist_services"("id") ON DELETE CASCADE,
+      "service_key" text NOT NULL,
+      "service_name" text NOT NULL,
+      "document_name" text NOT NULL,
+      "document_icon" text DEFAULT '\u{1F4C4}' NOT NULL,
+      "document_description" text,
+      "requirement_type" text DEFAULT 'Generally Required' NOT NULL,
+      "conditional_tag" text,
+      "display_order" integer DEFAULT 0 NOT NULL,
+      "is_active" boolean DEFAULT true NOT NULL,
+      "updated_at" timestamp DEFAULT now() NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS "idx_doc_checklists_service_id" ON "service_document_checklists" ("checklist_service_id");
+    CREATE INDEX IF NOT EXISTS "idx_doc_checklists_service_key" ON "service_document_checklists" ("service_key");
+    CREATE INDEX IF NOT EXISTS "idx_doc_checklists_order" ON "service_document_checklists" ("checklist_service_id", "display_order");
+
+    CREATE TABLE IF NOT EXISTS "whatsapp_message_logs" (
+      "id" serial PRIMARY KEY NOT NULL,
+      "idempotency_key" text NOT NULL UNIQUE,
+      "enquiry_id" integer,
+      "task_id" integer,
+      "customer_id" text NOT NULL,
+      "customer_name" text NOT NULL,
+      "mobile_number" text NOT NULL,
+      "checklist_service_id" integer REFERENCES "checklist_services"("id") ON DELETE SET NULL,
+      "service_key" text,
+      "service_name" text NOT NULL,
+      "include_confirmation" boolean DEFAULT true NOT NULL,
+      "include_checklist" boolean DEFAULT true NOT NULL,
+      "checklist_snapshot" jsonb DEFAULT '[]'::jsonb NOT NULL,
+      "message_content" text NOT NULL,
+      "initiated_by" text DEFAULT 'Admin' NOT NULL,
+      "send_status" text DEFAULT 'initiated' NOT NULL,
+      "delivery_channel" text DEFAULT 'whatsapp_web' NOT NULL,
+      "whatsapp_message_ref" text,
+      "failure_reason" text,
+      "created_at" timestamp DEFAULT now() NOT NULL,
+      "updated_at" timestamp DEFAULT now() NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS "idx_wa_logs_customer_id" ON "whatsapp_message_logs" ("customer_id");
+    CREATE INDEX IF NOT EXISTS "idx_wa_logs_enquiry_id" ON "whatsapp_message_logs" ("enquiry_id");
+    CREATE INDEX IF NOT EXISTS "idx_wa_logs_task_id" ON "whatsapp_message_logs" ("task_id");
+    CREATE INDEX IF NOT EXISTS "idx_wa_logs_status" ON "whatsapp_message_logs" ("send_status");
+  `);
+  schemaEnsured = true;
+}
+async function ensureDocumentChecklistsSeeded() {
+  if (!seedPromise) {
+    seedPromise = (async () => {
+      try {
+        await ensureChecklistTablesExist();
+        const existing = await db.select({ id: checklistServicesTable.id }).from(checklistServicesTable).limit(1);
+        if (existing.length === 0) {
+          await seedDocumentChecklists(true);
+        }
+      } finally {
+        seedPromise = null;
+      }
+    })();
+  }
+  await seedPromise;
+}
+async function getAllChecklistsWithItems() {
+  await ensureDocumentChecklistsSeeded();
+  const [services, items] = await Promise.all([
+    db.select().from(checklistServicesTable).orderBy(asc(checklistServicesTable.displayOrder), asc(checklistServicesTable.id)),
+    db.select().from(serviceDocumentChecklistsTable).orderBy(asc(serviceDocumentChecklistsTable.displayOrder), asc(serviceDocumentChecklistsTable.id))
+  ]);
+  const itemsByServiceId = /* @__PURE__ */ new Map();
+  for (const item of items) {
+    const list = itemsByServiceId.get(item.checklistServiceId) || [];
+    list.push(item);
+    itemsByServiceId.set(item.checklistServiceId, list);
+  }
+  return services.map((svc) => ({
+    ...svc,
+    items: itemsByServiceId.get(svc.id) || []
+  }));
+}
+async function resolveChecklistForService({
+  checklistServiceId,
+  serviceId,
+  serviceName
+}) {
+  const allChecklists = await getAllChecklistsWithItems();
+  if (checklistServiceId) {
+    const exact = allChecklists.find((s) => s.id === Number(checklistServiceId));
+    if (exact) {
+      return {
+        matchStatus: exact.isActive ? "matched" : "disabled",
+        matchedService: exact,
+        items: exact.isActive ? exact.items.filter((i) => i.isActive) : [],
+        candidateServices: []
+      };
+    }
+  }
+  const normId = normalizeChecklistKey(serviceId);
+  const normName = normalizeChecklistKey(serviceName);
+  const compactName = normName.replace(/\s+/g, "").replace(/[()]/g, "");
+  const candidateKeys = COMBINED_PUBLIC_SERVICE_CANDIDATES[normId] || COMBINED_PUBLIC_SERVICE_CANDIDATES[normName] || null;
+  if (candidateKeys) {
+    const candidates = allChecklists.filter((s) => candidateKeys.includes(s.serviceKey) && s.isActive);
+    return {
+      matchStatus: "ambiguous_group",
+      matchedService: null,
+      items: [],
+      candidateServices: candidates
+    };
+  }
+  if (normId) {
+    const byLinkedId = allChecklists.find(
+      (s) => s.serviceId && normalizeChecklistKey(s.serviceId) === normId
+    );
+    if (byLinkedId) {
+      return {
+        matchStatus: byLinkedId.isActive ? "matched" : "disabled",
+        matchedService: byLinkedId,
+        items: byLinkedId.isActive ? byLinkedId.items.filter((i) => i.isActive) : [],
+        candidateServices: []
+      };
+    }
+    const byKey = allChecklists.find((s) => normalizeChecklistKey(s.serviceKey) === normId);
+    if (byKey) {
+      return {
+        matchStatus: byKey.isActive ? "matched" : "disabled",
+        matchedService: byKey,
+        items: byKey.isActive ? byKey.items.filter((i) => i.isActive) : [],
+        candidateServices: []
+      };
+    }
+  }
+  if (normName) {
+    const exactByName = allChecklists.find((s) => {
+      const sNorm = normalizeChecklistKey(s.serviceName);
+      const sCompact = sNorm.replace(/\s+/g, "").replace(/[()]/g, "");
+      if (sNorm === normName || sCompact === compactName) return true;
+      const seed = DOCX_DEFAULT_CHECKLIST_SERVICES.find((d) => d.serviceKey === s.serviceKey);
+      return Boolean(
+        seed?.aliases?.some((alias) => {
+          const aNorm = normalizeChecklistKey(alias);
+          return aNorm === normName || aNorm.replace(/\s+/g, "").replace(/[()]/g, "") === compactName;
+        })
+      );
+    });
+    if (exactByName) {
+      return {
+        matchStatus: exactByName.isActive ? "matched" : "disabled",
+        matchedService: exactByName,
+        items: exactByName.isActive ? exactByName.items.filter((i) => i.isActive) : [],
+        candidateServices: []
+      };
+    }
+  }
+  return {
+    matchStatus: "not_configured",
+    matchedService: null,
+    items: [],
+    candidateServices: []
+  };
+}
+var DOCX_DEFAULT_CHECKLIST_SERVICES, COMBINED_PUBLIC_SERVICE_CANDIDATES, seedPromise, schemaEnsured;
+var init_document_checklist_seed = __esm({
+  "src/lib/document-checklist-seed.ts"() {
+    "use strict";
+    init_src();
+    init_drizzle_orm();
+    DOCX_DEFAULT_CHECKLIST_SERVICES = [
+      // =========================================================================
+      // CERTIFICATES
+      // =========================================================================
+      {
+        serviceKey: "income-certificate",
+        linkedServiceId: "income-certificate",
+        serviceName: "Income Certificate",
+        category: "Certificates",
+        displayOrder: 1,
+        aliases: ["income certificate"],
+        items: [
+          { documentName: "Aadhaar", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "Ration card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          {
+            documentName: "Salary slip or employer certificate",
+            documentIcon: "\u{1F4D1}",
+            documentDescription: "If applicable",
+            requirementType: "Conditional",
+            conditionalTag: "If Applicable"
+          },
+          {
+            documentName: "Transfer Certificate (TC) or school records (Shala Dakhila)",
+            documentIcon: "\u{1F393}",
+            requirementType: "Generally Required"
+          }
+        ]
+      },
+      {
+        serviceKey: "caste-certificate",
+        linkedServiceId: "caste-certificate",
+        serviceName: "Caste Certificate",
+        category: "Certificates",
+        displayOrder: 2,
+        aliases: ["caste certificate"],
+        items: [
+          { documentName: "Aadhaar", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "Ration card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          {
+            documentName: "Salary slip or employer certificate",
+            documentIcon: "\u{1F4D1}",
+            documentDescription: "If applicable",
+            requirementType: "Conditional",
+            conditionalTag: "If Applicable"
+          },
+          {
+            documentName: "Transfer Certificate (TC) or school records (Shala Dakhila)",
+            documentIcon: "\u{1F393}",
+            requirementType: "Generally Required"
+          }
+        ]
+      },
+      {
+        serviceKey: "caste-and-income-certificate",
+        linkedServiceId: null,
+        serviceName: "Caste and Income Certificate",
+        category: "Certificates",
+        displayOrder: 3,
+        aliases: ["caste and income certificate", "caste & income certificate"],
+        items: [
+          { documentName: "Aadhaar", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "Ration card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          {
+            documentName: "Salary slip or employer certificate",
+            documentIcon: "\u{1F4D1}",
+            documentDescription: "If applicable",
+            requirementType: "Conditional",
+            conditionalTag: "If Applicable"
+          },
+          {
+            documentName: "Transfer Certificate (TC) or school records (Shala Dakhila)",
+            documentIcon: "\u{1F393}",
+            requirementType: "Generally Required"
+          }
+        ]
+      },
+      {
+        serviceKey: "residence-certificate",
+        linkedServiceId: null,
+        serviceName: "Residence Certificate",
+        category: "Certificates",
+        displayOrder: 4,
+        aliases: ["residence certificate"],
+        items: [
+          { documentName: "Aadhaar", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "Ration card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "Voter ID", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" }
+        ]
+      },
+      {
+        serviceKey: "domicile-certificate",
+        linkedServiceId: null,
+        serviceName: "Domicile Certificate",
+        category: "Certificates",
+        displayOrder: 5,
+        aliases: ["domicile certificate"],
+        items: [
+          { documentName: "Aadhaar", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "Residence proof", documentIcon: "\u{1F3E0}", requirementType: "Generally Required" },
+          { documentName: "School/study certificates", documentIcon: "\u{1F393}", requirementType: "Generally Required" },
+          { documentName: "Birth certificate", documentIcon: "\u{1F4DC}", requirementType: "Generally Required" },
+          { documentName: "Ration card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "Photo", documentIcon: "\u{1F4F8}", requirementType: "Generally Required" }
+        ]
+      },
+      {
+        serviceKey: "obc-certificate",
+        linkedServiceId: null,
+        serviceName: "OBC Certificate",
+        category: "Certificates",
+        displayOrder: 6,
+        aliases: ["obc certificate"],
+        items: [
+          { documentName: "Aadhaar", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "Caste proof", documentIcon: "\u{1F4C4}", requirementType: "Generally Required" },
+          { documentName: "Family caste certificate", documentIcon: "\u{1F46A}", requirementType: "Generally Required" },
+          { documentName: "Income certificate", documentIcon: "\u{1F4D1}", requirementType: "Generally Required" },
+          { documentName: "Residence proof", documentIcon: "\u{1F3E0}", requirementType: "Generally Required" }
+        ]
+      },
+      {
+        serviceKey: "minority-certificate",
+        linkedServiceId: null,
+        serviceName: "Minority Certificate",
+        category: "Certificates",
+        displayOrder: 7,
+        aliases: ["minority certificate"],
+        items: [
+          { documentName: "Aadhaar", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "Community proof", documentIcon: "\u{1F4C4}", requirementType: "Generally Required" },
+          { documentName: "Residence proof", documentIcon: "\u{1F3E0}", requirementType: "Generally Required" },
+          { documentName: "School records", documentIcon: "\u{1F393}", requirementType: "Generally Required" },
+          { documentName: "Photograph", documentIcon: "\u{1F4F8}", requirementType: "Generally Required" }
+        ]
+      },
+      {
+        serviceKey: "family-tree-vamshavruksha",
+        linkedServiceId: null,
+        serviceName: "Family Tree / Vamshavruksha",
+        category: "Certificates",
+        displayOrder: 8,
+        aliases: ["family tree / vamshavruksha", "family tree", "vamshavruksha"],
+        items: [
+          { documentName: "Aadhaar", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "Family ration card", documentIcon: "\u{1F46A}", requirementType: "Generally Required" },
+          { documentName: "Birth/death certificates", documentIcon: "\u{1F4DC}", requirementType: "Generally Required" },
+          { documentName: "Relationship documents", documentIcon: "\u{1F4C4}", requirementType: "Generally Required" }
+        ]
+      },
+      {
+        serviceKey: "disability-certificate",
+        linkedServiceId: null,
+        serviceName: "Disability Certificate",
+        category: "Certificates",
+        displayOrder: 9,
+        aliases: ["disability certificate"],
+        items: [
+          { documentName: "Identity proof", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "Address proof", documentIcon: "\u{1F3E0}", requirementType: "Generally Required" },
+          { documentName: "Medical records", documentIcon: "\u{1F3E5}", requirementType: "Generally Required" },
+          { documentName: "Photographs", documentIcon: "\u{1F4F8}", requirementType: "Generally Required" },
+          {
+            documentName: "Examination by authorized medical authority",
+            documentIcon: "\u{1FA7A}",
+            requirementType: "Generally Required"
+          }
+        ]
+      },
+      // =========================================================================
+      // BIRTH, DEATH AND MARRIAGE
+      // =========================================================================
+      {
+        serviceKey: "birth-certificate",
+        linkedServiceId: null,
+        serviceName: "Birth Certificate",
+        category: "Birth, Death and Marriage",
+        displayOrder: 10,
+        aliases: ["birth certificate"],
+        items: [
+          {
+            documentName: "Hospital birth record or birth notification",
+            documentIcon: "\u{1F3E5}",
+            requirementType: "Generally Required"
+          },
+          {
+            documentName: "Parents' identity and address proof",
+            documentIcon: "\u{1FAAA}",
+            requirementType: "Generally Required"
+          },
+          { documentName: "Application details", documentIcon: "\u{1F4DD}", requirementType: "Generally Required" }
+        ]
+      },
+      {
+        serviceKey: "death-certificate",
+        linkedServiceId: null,
+        serviceName: "Death Certificate",
+        category: "Birth, Death and Marriage",
+        displayOrder: 11,
+        aliases: ["death certificate"],
+        items: [
+          {
+            documentName: "Hospital death report or medical certificate",
+            documentIcon: "\u{1F3E5}",
+            requirementType: "Generally Required"
+          },
+          { documentName: "Deceased person's details", documentIcon: "\u{1F4C4}", requirementType: "Generally Required" },
+          { documentName: "Applicant ID", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "Address details", documentIcon: "\u{1F3E0}", requirementType: "Generally Required" }
+        ]
+      },
+      {
+        serviceKey: "birth-certificate-correction",
+        linkedServiceId: null,
+        serviceName: "Birth Certificate Correction",
+        category: "Birth, Death and Marriage",
+        displayOrder: 12,
+        aliases: ["birth certificate correction"],
+        items: [
+          { documentName: "Existing birth certificate", documentIcon: "\u{1F4DC}", requirementType: "Generally Required" },
+          { documentName: "Hospital record", documentIcon: "\u{1F3E5}", requirementType: "Generally Required" },
+          { documentName: "Parents' ID", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          {
+            documentName: "Supporting proof of correct details",
+            documentIcon: "\u{1F4D1}",
+            requirementType: "Generally Required"
+          }
+        ]
+      },
+      {
+        serviceKey: "marriage-registration",
+        linkedServiceId: null,
+        serviceName: "Marriage Registration",
+        category: "Birth, Death and Marriage",
+        displayOrder: 13,
+        aliases: ["marriage registration"],
+        items: [
+          { documentName: "Age proof of bride and groom", documentIcon: "\u{1F4DC}", requirementType: "Generally Required" },
+          { documentName: "Address proof", documentIcon: "\u{1F3E0}", requirementType: "Generally Required" },
+          { documentName: "Photographs", documentIcon: "\u{1F4F8}", requirementType: "Generally Required" },
+          { documentName: "Marriage proof", documentIcon: "\u{1F48D}", requirementType: "Generally Required" },
+          {
+            documentName: "Identity documents and witnesses' IDs",
+            documentIcon: "\u{1FAAA}",
+            requirementType: "Generally Required"
+          }
+        ]
+      },
+      // =========================================================================
+      // GOVERNMENT AND IDENTITY SERVICES
+      // =========================================================================
+      {
+        serviceKey: "application-for-371-j",
+        linkedServiceId: null,
+        serviceName: "Application for 371(J)",
+        category: "Government and Identity Services",
+        displayOrder: 14,
+        aliases: ["application for 371(j)", "application for 371 (j)", "371(j)", "371 (j)"],
+        items: [
+          { documentName: "Aadhar Card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "Student Photo-1", documentIcon: "\u{1F4F8}", requirementType: "Generally Required" },
+          { documentName: "Study Certificate 1 to 10", documentIcon: "\u{1F393}", requirementType: "Generally Required" },
+          { documentName: "10 Marks Card", documentIcon: "\u{1F4D1}", requirementType: "Generally Required" },
+          { documentName: "Voter Id Card / Parents", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "Residential Certificate", documentIcon: "\u{1F3E0}", requirementType: "Generally Required" },
+          { documentName: "10-Std. TC", documentIcon: "\u{1F393}", requirementType: "Generally Required" },
+          { documentName: "Ration Card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "Family Tree", documentIcon: "\u{1F46A}", requirementType: "Generally Required" },
+          { documentName: "Birth Certificate", documentIcon: "\u{1F4DC}", requirementType: "Generally Required" },
+          { documentName: "Tax paid Receipt", documentIcon: "\u{1F9FE}", requirementType: "Generally Required" }
+        ]
+      },
+      {
+        serviceKey: "new-pan-card-application",
+        linkedServiceId: null,
+        serviceName: "New PAN Card Application",
+        category: "Government and Identity Services",
+        displayOrder: 15,
+        aliases: ["new pan card application", "new pan card"],
+        items: [
+          { documentName: "Aadhar card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "Passport size photo", documentIcon: "\u{1F4F8}", requirementType: "Generally Required" },
+          { documentName: "Signature", documentIcon: "\u270D\uFE0F", requirementType: "Generally Required" },
+          {
+            documentName: "Voter id card or Matriculation Certificate",
+            documentIcon: "\u{1FAAA}",
+            requirementType: "Generally Required"
+          }
+        ]
+      },
+      {
+        serviceKey: "pan-card-correction",
+        linkedServiceId: null,
+        serviceName: "PAN Card Correction",
+        category: "Government and Identity Services",
+        displayOrder: 16,
+        aliases: ["pan card correction"],
+        items: [
+          { documentName: "Existing Pan card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "Aadhar card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "Passport size photo", documentIcon: "\u{1F4F8}", requirementType: "Generally Required" },
+          { documentName: "Signature", documentIcon: "\u270D\uFE0F", requirementType: "Generally Required" },
+          {
+            documentName: "Voter id card or Matriculation Certificate",
+            documentIcon: "\u{1FAAA}",
+            requirementType: "Generally Required"
+          }
+        ]
+      },
+      {
+        serviceKey: "new-voter-id-application",
+        linkedServiceId: null,
+        serviceName: "New Voter ID Application",
+        category: "Government and Identity Services",
+        displayOrder: 17,
+        aliases: ["new voter id application", "new voter id"],
+        items: [
+          { documentName: "Aadhar card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "Photo", documentIcon: "\u{1F4F8}", requirementType: "Generally Required" },
+          { documentName: "Family Member's Voter Id Card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" }
+        ]
+      },
+      {
+        serviceKey: "voter-id-correction",
+        linkedServiceId: null,
+        serviceName: "Voter ID Correction",
+        category: "Government and Identity Services",
+        displayOrder: 18,
+        aliases: ["voter id correction"],
+        items: [
+          { documentName: "Aadhar card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "Proof for applicable correction", documentIcon: "\u{1F4D1}", requirementType: "Generally Required" },
+          {
+            documentName: "Marriage Certificate",
+            documentIcon: "\u{1F48D}",
+            documentDescription: "If Applicable",
+            requirementType: "Conditional",
+            conditionalTag: "If Applicable"
+          }
+        ]
+      },
+      {
+        serviceKey: "new-passport-application",
+        linkedServiceId: null,
+        serviceName: "New Passport Application",
+        category: "Government and Identity Services",
+        displayOrder: 19,
+        aliases: ["new passport application"],
+        items: [
+          { documentName: "Aadhaar Card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "PAN Card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "10th Marks card", documentIcon: "\u{1F393}", requirementType: "Generally Required" },
+          { documentName: "Birth Certificate", documentIcon: "\u{1F4DC}", requirementType: "Generally Required" }
+        ]
+      },
+      {
+        serviceKey: "passport-renewal",
+        linkedServiceId: null,
+        serviceName: "Passport Renewal",
+        category: "Government and Identity Services",
+        displayOrder: 20,
+        aliases: ["passport renewal"],
+        items: [
+          { documentName: "Existing Passport", documentIcon: "\u{1F4D8}", requirementType: "Generally Required" },
+          { documentName: "Aadhaar Card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "PAN Card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "10th Marks card", documentIcon: "\u{1F393}", requirementType: "Generally Required" },
+          { documentName: "Birth Certificate", documentIcon: "\u{1F4DC}", requirementType: "Generally Required" }
+        ]
+      },
+      {
+        serviceKey: "passport-correction",
+        linkedServiceId: null,
+        serviceName: "Passport Correction",
+        category: "Government and Identity Services",
+        displayOrder: 21,
+        aliases: ["passport correction", "correction in passport"],
+        items: [
+          { documentName: "Existing Passport", documentIcon: "\u{1F4D8}", requirementType: "Generally Required" },
+          { documentName: "Aadhaar Card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "PAN Card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "10th Marks card", documentIcon: "\u{1F393}", requirementType: "Generally Required" },
+          { documentName: "Birth Certificate and Newspaper Ads", documentIcon: "\u{1F4F0}", requirementType: "Generally Required" }
+        ]
+      },
+      {
+        serviceKey: "udyam-certificate",
+        linkedServiceId: "udyam-certificate",
+        serviceName: "Udyam Certificate",
+        category: "Government and Identity Services",
+        displayOrder: 22,
+        aliases: ["udyam certificate", "udyam certificate (msme)"],
+        items: [
+          { documentName: "Aadhaar card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "PAN Card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          {
+            documentName: "GSTIN",
+            documentIcon: "\u{1F9FE}",
+            documentDescription: "If applicable",
+            requirementType: "Conditional",
+            conditionalTag: "If Applicable"
+          },
+          { documentName: "Bank Account Passbook", documentIcon: "\u{1F3E6}", requirementType: "Generally Required" }
+        ]
+      },
+      {
+        serviceKey: "udyam-certificate-correction",
+        linkedServiceId: null,
+        serviceName: "Udyam Certificate Correction",
+        category: "Government and Identity Services",
+        displayOrder: 23,
+        aliases: ["udyam certificate correction"],
+        items: [
+          { documentName: "Existing Udyam certificate", documentIcon: "\u{1F4DC}", requirementType: "Generally Required" },
+          { documentName: "Proof of correction", documentIcon: "\u{1F4D1}", requirementType: "Generally Required" }
+        ]
+      },
+      // =========================================================================
+      // EMPLOYMENT AND SCHOLARSHIPS
+      // =========================================================================
+      {
+        serviceKey: "government-job-application",
+        linkedServiceId: "govt-jobs",
+        serviceName: "Government Job Application",
+        category: "Employment and Scholarships",
+        displayOrder: 24,
+        aliases: ["government job application", "government job online applications"],
+        items: [
+          { documentName: "Aadhar card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "Digi Locker's Credentials", documentIcon: "\u{1F510}", requirementType: "Generally Required" },
+          { documentName: "Income & Caste Certificate", documentIcon: "\u{1F4D1}", requirementType: "Generally Required" },
+          {
+            documentName: "371 (j)",
+            documentIcon: "\u{1F4C4}",
+            documentDescription: "If available",
+            requirementType: "Conditional",
+            conditionalTag: "If Available"
+          },
+          { documentName: "SSLC, PUC, Degree, PG marks Cards, etc.", documentIcon: "\u{1F393}", requirementType: "Generally Required" }
+        ]
+      },
+      {
+        serviceKey: "pre-matric-scholarship",
+        linkedServiceId: null,
+        serviceName: "Pre-matric Scholarship",
+        category: "Employment and Scholarships",
+        displayOrder: 25,
+        aliases: ["pre-matric scholarship", "pre matric scholarship"],
+        items: [
+          { documentName: "Aadhar card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "Income & caste", documentIcon: "\u{1F4D1}", requirementType: "Generally Required" },
+          { documentName: "Student's STS Number", documentIcon: "\u{1F194}", requirementType: "Generally Required" }
+        ]
+      },
+      {
+        serviceKey: "post-matric-scholarship",
+        linkedServiceId: null,
+        serviceName: "Post Matric Scholarship",
+        category: "Employment and Scholarships",
+        displayOrder: 26,
+        aliases: ["post matric scholarship", "post-matric scholarship"],
+        items: [
+          { documentName: "Aadhar card", documentIcon: "\u{1FAAA}", requirementType: "Generally Required" },
+          { documentName: "Income & caste", documentIcon: "\u{1F4D1}", requirementType: "Generally Required" },
+          { documentName: "Student's STS Number", documentIcon: "\u{1F194}", requirementType: "Generally Required" },
+          { documentName: "SSLC, PUC, Degree, PG marks Cards", documentIcon: "\u{1F393}", requirementType: "Generally Required" },
+          { documentName: "University Number (USN)", documentIcon: "\u{1F194}", requirementType: "Generally Required" },
+          {
+            documentName: "Admission Order",
+            documentIcon: "\u{1F4C4}",
+            documentDescription: "If Applicable",
+            requirementType: "Conditional",
+            conditionalTag: "If Applicable"
+          },
+          {
+            documentName: "CET No",
+            documentIcon: "\u{1F194}",
+            documentDescription: "If Applicable",
+            requirementType: "Conditional",
+            conditionalTag: "If Applicable"
+          }
+        ]
+      }
+    ];
+    COMBINED_PUBLIC_SERVICE_CANDIDATES = {
+      "pan-card": ["new-pan-card-application", "pan-card-correction"],
+      "pan card (new application / correction)": ["new-pan-card-application", "pan-card-correction"],
+      "voter-id": ["new-voter-id-application", "voter-id-correction"],
+      "voter id card (new application / correction)": ["new-voter-id-application", "voter-id-correction"],
+      "passport": ["new-passport-application", "passport-renewal", "passport-correction"],
+      "passport (new application / renewal / correction)": ["new-passport-application", "passport-renewal", "passport-correction"],
+      "scholarships": ["pre-matric-scholarship", "post-matric-scholarship"],
+      "scholarships (new application / renewal)": ["pre-matric-scholarship", "post-matric-scholarship"],
+      "domicile-certificate": ["domicile-certificate", "residence-certificate"],
+      "domicile / residence certificate": ["domicile-certificate", "residence-certificate"],
+      "birth-death-cert": ["birth-certificate", "death-certificate", "birth-certificate-correction"],
+      "birth & death certificate": ["birth-certificate", "death-certificate", "birth-certificate-correction"]
+    };
+    seedPromise = null;
+    schemaEnsured = false;
+  }
+});
+
+// src/routes/checklists.ts
+function slugifyServiceKey(name2) {
+  const base = name2.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return base || `service-${Date.now()}`;
+}
+function sanitizeMobile(phone) {
+  const digits = String(phone || "").replace(/\D/g, "");
+  if (digits.length < 10) return null;
+  const last10 = digits.slice(-10);
+  if (!/^[6-9]\d{9}$/.test(last10) && digits.length === 10) {
+    return /^\d{10}$/.test(last10) ? last10 : null;
+  }
+  return last10;
+}
+var import_express2, checklistsRouter, VALID_REQUIREMENT_TYPES;
+var init_checklists = __esm({
+  "src/routes/checklists.ts"() {
+    "use strict";
+    import_express2 = __toESM(require_express2(), 1);
+    init_src();
+    init_drizzle_orm();
+    init_document_checklist_seed();
+    init_events();
+    checklistsRouter = (0, import_express2.Router)();
+    VALID_REQUIREMENT_TYPES = /* @__PURE__ */ new Set([
+      "Generally Required",
+      "Mandatory",
+      "Conditional",
+      "Optional"
+    ]);
+    checklistsRouter.get("/checklists", async (_req, res) => {
+      try {
+        const services = await getAllChecklistsWithItems();
+        res.json({ services });
+      } catch (err) {
+        console.error("[checklists] Failed to load checklists:", err);
+        res.status(500).json({ error: "Failed to load document checklists" });
+      }
+    });
+    checklistsRouter.get("/checklists/resolve", async (req2, res) => {
+      try {
+        const checklistServiceId = req2.query.checklistServiceId ? Number(req2.query.checklistServiceId) : null;
+        const serviceId = typeof req2.query.serviceId === "string" ? req2.query.serviceId : null;
+        const serviceName = typeof req2.query.serviceName === "string" ? req2.query.serviceName : null;
+        const [resolution, allServices] = await Promise.all([
+          resolveChecklistForService({ checklistServiceId, serviceId, serviceName }),
+          getAllChecklistsWithItems()
+        ]);
+        res.json({
+          ...resolution,
+          allServices: allServices.map((s) => ({
+            id: s.id,
+            serviceKey: s.serviceKey,
+            serviceId: s.serviceId,
+            serviceName: s.serviceName,
+            category: s.category,
+            isActive: s.isActive,
+            itemCount: s.items.filter((i) => i.isActive).length
+          }))
+        });
+      } catch (err) {
+        console.error("[checklists] Failed to resolve checklist:", err);
+        res.status(500).json({ error: "Failed to resolve service document checklist" });
+      }
+    });
+    checklistsRouter.post("/checklists/services", async (req2, res) => {
+      try {
+        await ensureDocumentChecklistsSeeded();
+        const { serviceName, category, serviceId, isActive, items } = req2.body || {};
+        if (!serviceName || typeof serviceName !== "string" || !serviceName.trim()) {
+          res.status(400).json({ error: "Service name is required." });
+          return;
+        }
+        const cleanName = serviceName.trim();
+        const baseKey = slugifyServiceKey(cleanName);
+        let finalKey = baseKey;
+        let suffix = 1;
+        while (true) {
+          const existing = await db.select({ id: checklistServicesTable.id }).from(checklistServicesTable).where(eq(checklistServicesTable.serviceKey, finalKey));
+          if (existing.length === 0) break;
+          suffix++;
+          finalKey = `${baseKey}-${suffix}`;
+        }
+        const existingAll = await db.select({ displayOrder: checklistServicesTable.displayOrder }).from(checklistServicesTable);
+        const maxOrder = existingAll.reduce((m, s) => Math.max(m, s.displayOrder || 0), 0);
+        const [createdService] = await db.insert(checklistServicesTable).values({
+          serviceKey: finalKey,
+          serviceId: typeof serviceId === "string" && serviceId.trim() ? serviceId.trim() : null,
+          serviceName: cleanName,
+          category: typeof category === "string" && category.trim() ? category.trim() : "General",
+          isActive: isActive !== false,
+          displayOrder: maxOrder + 1
+        }).returning();
+        let createdItems = [];
+        if (Array.isArray(items) && items.length > 0) {
+          const cleanItems = items.filter((i) => i && typeof i.documentName === "string" && i.documentName.trim()).map((i, idx) => ({
+            checklistServiceId: createdService.id,
+            serviceKey: createdService.serviceKey,
+            serviceName: createdService.serviceName,
+            documentName: i.documentName.trim(),
+            documentIcon: i.documentIcon && String(i.documentIcon).trim() || "\u{1F4C4}",
+            documentDescription: typeof i.documentDescription === "string" && i.documentDescription.trim() ? i.documentDescription.trim() : null,
+            requirementType: VALID_REQUIREMENT_TYPES.has(i.requirementType) ? i.requirementType : "Generally Required",
+            conditionalTag: i.conditionalTag === "If Applicable" || i.conditionalTag === "If Available" ? i.conditionalTag : null,
+            displayOrder: idx + 1,
+            isActive: i.isActive !== false
+          }));
+          if (cleanItems.length > 0) {
+            createdItems = await db.insert(serviceDocumentChecklistsTable).values(cleanItems).returning();
+          }
+        }
+        broadcastEvent("checklists", "create", createdService);
+        res.status(201).json({ ...createdService, items: createdItems });
+      } catch (err) {
+        console.error("[checklists] Failed to create checklist service:", err);
+        res.status(500).json({ error: err.message || "Failed to create checklist service" });
+      }
+    });
+    checklistsRouter.patch("/checklists/services/:id", async (req2, res) => {
+      try {
+        const id = Number(req2.params.id);
+        if (!id) {
+          res.status(400).json({ error: "Invalid checklist service ID" });
+          return;
+        }
+        const [existing] = await db.select().from(checklistServicesTable).where(eq(checklistServicesTable.id, id));
+        if (!existing) {
+          res.status(404).json({ error: "Checklist service not found" });
+          return;
+        }
+        const { serviceName, category, isActive, serviceId, displayOrder } = req2.body || {};
+        const updatePayload = { updatedAt: /* @__PURE__ */ new Date() };
+        if (typeof serviceName === "string" && serviceName.trim()) {
+          updatePayload.serviceName = serviceName.trim();
+        }
+        if (typeof category === "string" && category.trim()) {
+          updatePayload.category = category.trim();
+        }
+        if (typeof isActive === "boolean") {
+          updatePayload.isActive = isActive;
+        }
+        if (serviceId !== void 0) {
+          updatePayload.serviceId = typeof serviceId === "string" && serviceId.trim() ? serviceId.trim() : null;
+        }
+        if (typeof displayOrder === "number") {
+          updatePayload.displayOrder = displayOrder;
+        }
+        const [updated] = await db.update(checklistServicesTable).set(updatePayload).where(eq(checklistServicesTable.id, id)).returning();
+        if (updatePayload.serviceName) {
+          await db.update(serviceDocumentChecklistsTable).set({ serviceName: updatePayload.serviceName, updatedAt: /* @__PURE__ */ new Date() }).where(eq(serviceDocumentChecklistsTable.checklistServiceId, id));
+        }
+        const items = await db.select().from(serviceDocumentChecklistsTable).where(eq(serviceDocumentChecklistsTable.checklistServiceId, id)).orderBy(asc(serviceDocumentChecklistsTable.displayOrder), asc(serviceDocumentChecklistsTable.id));
+        broadcastEvent("checklists", "update", updated);
+        res.json({ ...updated, items });
+      } catch (err) {
+        console.error("[checklists] Failed to update checklist service:", err);
+        res.status(500).json({ error: "Failed to update checklist service" });
+      }
+    });
+    checklistsRouter.delete("/checklists/services/:id", async (req2, res) => {
+      try {
+        const id = Number(req2.params.id);
+        if (!id) {
+          res.status(400).json({ error: "Invalid checklist service ID" });
+          return;
+        }
+        await db.delete(checklistServicesTable).where(eq(checklistServicesTable.id, id));
+        broadcastEvent("checklists", "delete", { id });
+        res.json({ success: true });
+      } catch (err) {
+        console.error("[checklists] Failed to delete checklist service:", err);
+        res.status(500).json({ error: "Failed to delete checklist service" });
+      }
+    });
+    checklistsRouter.post("/checklists/restore-defaults", async (req2, res) => {
+      try {
+        const { serviceKey } = req2.body || {};
+        if (typeof serviceKey === "string" && serviceKey.trim()) {
+          const seed = DOCX_DEFAULT_CHECKLIST_SERVICES.find((s) => s.serviceKey === serviceKey.trim());
+          if (!seed) {
+            res.status(404).json({ error: "No built-in DOCX default found for this service" });
+            return;
+          }
+          let [svc] = await db.select().from(checklistServicesTable).where(eq(checklistServicesTable.serviceKey, seed.serviceKey));
+          if (!svc) {
+            [svc] = await db.insert(checklistServicesTable).values({
+              serviceKey: seed.serviceKey,
+              serviceName: seed.serviceName,
+              category: seed.category,
+              isActive: true,
+              displayOrder: seed.displayOrder
+            }).returning();
+          } else {
+            [svc] = await db.update(checklistServicesTable).set({
+              serviceName: seed.serviceName,
+              category: seed.category,
+              isActive: true,
+              updatedAt: /* @__PURE__ */ new Date()
+            }).where(eq(checklistServicesTable.id, svc.id)).returning();
+          }
+          await db.delete(serviceDocumentChecklistsTable).where(eq(serviceDocumentChecklistsTable.checklistServiceId, svc.id));
+          await db.insert(serviceDocumentChecklistsTable).values(
+            seed.items.map((item, idx) => ({
+              checklistServiceId: svc.id,
+              serviceKey: seed.serviceKey,
+              serviceName: seed.serviceName,
+              documentName: item.documentName,
+              documentIcon: item.documentIcon,
+              documentDescription: item.documentDescription || null,
+              requirementType: item.requirementType,
+              conditionalTag: item.conditionalTag || null,
+              displayOrder: idx + 1,
+              isActive: true
+            }))
+          );
+        } else {
+          await seedDocumentChecklists(false);
+        }
+        const services = await getAllChecklistsWithItems();
+        broadcastEvent("checklists", "update");
+        res.json({ success: true, services });
+      } catch (err) {
+        console.error("[checklists] Failed to restore default checklists:", err);
+        res.status(500).json({ error: "Failed to restore default checklists" });
+      }
+    });
+    checklistsRouter.post("/checklists/services/:id/items", async (req2, res) => {
+      try {
+        const checklistServiceId = Number(req2.params.id);
+        const [svc] = await db.select().from(checklistServicesTable).where(eq(checklistServicesTable.id, checklistServiceId));
+        if (!svc) {
+          res.status(404).json({ error: "Checklist service not found" });
+          return;
+        }
+        const {
+          documentName,
+          documentIcon,
+          documentDescription,
+          requirementType,
+          conditionalTag,
+          isActive
+        } = req2.body || {};
+        if (!documentName || typeof documentName !== "string" || !documentName.trim()) {
+          res.status(400).json({ error: "Document name is required." });
+          return;
+        }
+        const existingItems = await db.select({ displayOrder: serviceDocumentChecklistsTable.displayOrder }).from(serviceDocumentChecklistsTable).where(eq(serviceDocumentChecklistsTable.checklistServiceId, checklistServiceId));
+        const maxOrder = existingItems.reduce((m, i) => Math.max(m, i.displayOrder || 0), 0);
+        const [createdItem] = await db.insert(serviceDocumentChecklistsTable).values({
+          checklistServiceId,
+          serviceKey: svc.serviceKey,
+          serviceName: svc.serviceName,
+          documentName: documentName.trim(),
+          documentIcon: documentIcon && String(documentIcon).trim() || "\u{1F4C4}",
+          documentDescription: typeof documentDescription === "string" && documentDescription.trim() ? documentDescription.trim() : null,
+          requirementType: VALID_REQUIREMENT_TYPES.has(requirementType) ? requirementType : "Generally Required",
+          conditionalTag: conditionalTag === "If Applicable" || conditionalTag === "If Available" ? conditionalTag : null,
+          displayOrder: maxOrder + 1,
+          isActive: isActive !== false
+        }).returning();
+        await db.update(checklistServicesTable).set({ updatedAt: /* @__PURE__ */ new Date() }).where(eq(checklistServicesTable.id, checklistServiceId));
+        broadcastEvent("checklists", "update", createdItem);
+        res.status(201).json(createdItem);
+      } catch (err) {
+        console.error("[checklists] Failed to add document item:", err);
+        res.status(500).json({ error: "Failed to add document requirement" });
+      }
+    });
+    checklistsRouter.patch("/checklists/items/:itemId", async (req2, res) => {
+      try {
+        const itemId = Number(req2.params.itemId);
+        const [existing] = await db.select().from(serviceDocumentChecklistsTable).where(eq(serviceDocumentChecklistsTable.id, itemId));
+        if (!existing) {
+          res.status(404).json({ error: "Document requirement not found" });
+          return;
+        }
+        const {
+          documentName,
+          documentIcon,
+          documentDescription,
+          requirementType,
+          conditionalTag,
+          displayOrder,
+          isActive
+        } = req2.body || {};
+        const updatePayload = { updatedAt: /* @__PURE__ */ new Date() };
+        if (typeof documentName === "string" && documentName.trim()) {
+          updatePayload.documentName = documentName.trim();
+        }
+        if (typeof documentIcon === "string" && documentIcon.trim()) {
+          updatePayload.documentIcon = documentIcon.trim();
+        }
+        if (documentDescription !== void 0) {
+          updatePayload.documentDescription = typeof documentDescription === "string" && documentDescription.trim() ? documentDescription.trim() : null;
+        }
+        if (requirementType && VALID_REQUIREMENT_TYPES.has(requirementType)) {
+          updatePayload.requirementType = requirementType;
+          if (requirementType !== "Conditional" && conditionalTag === void 0) {
+            updatePayload.conditionalTag = null;
+          }
+        }
+        if (conditionalTag !== void 0) {
+          updatePayload.conditionalTag = conditionalTag === "If Applicable" || conditionalTag === "If Available" ? conditionalTag : null;
+        }
+        if (typeof displayOrder === "number") {
+          updatePayload.displayOrder = displayOrder;
+        }
+        if (typeof isActive === "boolean") {
+          updatePayload.isActive = isActive;
+        }
+        const [updated] = await db.update(serviceDocumentChecklistsTable).set(updatePayload).where(eq(serviceDocumentChecklistsTable.id, itemId)).returning();
+        await db.update(checklistServicesTable).set({ updatedAt: /* @__PURE__ */ new Date() }).where(eq(checklistServicesTable.id, existing.checklistServiceId));
+        broadcastEvent("checklists", "update", updated);
+        res.json(updated);
+      } catch (err) {
+        console.error("[checklists] Failed to update document item:", err);
+        res.status(500).json({ error: "Failed to update document requirement" });
+      }
+    });
+    checklistsRouter.delete("/checklists/items/:itemId", async (req2, res) => {
+      try {
+        const itemId = Number(req2.params.itemId);
+        const [existing] = await db.select().from(serviceDocumentChecklistsTable).where(eq(serviceDocumentChecklistsTable.id, itemId));
+        if (!existing) {
+          res.status(404).json({ error: "Document requirement not found" });
+          return;
+        }
+        await db.delete(serviceDocumentChecklistsTable).where(eq(serviceDocumentChecklistsTable.id, itemId));
+        await db.update(checklistServicesTable).set({ updatedAt: /* @__PURE__ */ new Date() }).where(eq(checklistServicesTable.id, existing.checklistServiceId));
+        broadcastEvent("checklists", "delete", { id: itemId });
+        res.json({ success: true });
+      } catch (err) {
+        console.error("[checklists] Failed to delete document item:", err);
+        res.status(500).json({ error: "Failed to delete document requirement" });
+      }
+    });
+    checklistsRouter.post("/checklists/services/:id/reorder", async (req2, res) => {
+      try {
+        const checklistServiceId = Number(req2.params.id);
+        const { itemIds } = req2.body || {};
+        if (!Array.isArray(itemIds) || itemIds.length === 0) {
+          res.status(400).json({ error: "itemIds array is required" });
+          return;
+        }
+        for (let idx = 0; idx < itemIds.length; idx++) {
+          const itemId = Number(itemIds[idx]);
+          if (!Number.isNaN(itemId)) {
+            await db.update(serviceDocumentChecklistsTable).set({ displayOrder: idx + 1, updatedAt: /* @__PURE__ */ new Date() }).where(eq(serviceDocumentChecklistsTable.id, itemId));
+          }
+        }
+        await db.update(checklistServicesTable).set({ updatedAt: /* @__PURE__ */ new Date() }).where(eq(checklistServicesTable.id, checklistServiceId));
+        const updatedItems = await db.select().from(serviceDocumentChecklistsTable).where(eq(serviceDocumentChecklistsTable.checklistServiceId, checklistServiceId)).orderBy(asc(serviceDocumentChecklistsTable.displayOrder), asc(serviceDocumentChecklistsTable.id));
+        broadcastEvent("checklists", "update");
+        res.json({ success: true, items: updatedItems });
+      } catch (err) {
+        console.error("[checklists] Failed to reorder items:", err);
+        res.status(500).json({ error: "Failed to reorder document requirements" });
+      }
+    });
+    checklistsRouter.post("/whatsapp/send-checklist", async (req2, res) => {
+      try {
+        await ensureDocumentChecklistsSeeded();
+        const {
+          idempotencyKey,
+          enquiryId,
+          taskId,
+          customerId,
+          customerName,
+          mobileNumber,
+          checklistServiceId,
+          serviceKey,
+          serviceName,
+          includeConfirmation = true,
+          includeChecklist = true,
+          checklistSnapshot = [],
+          messageContent,
+          initiatedBy
+        } = req2.body || {};
+        const cleanPhone2 = sanitizeMobile(mobileNumber);
+        if (!cleanPhone2) {
+          res.status(400).json({ error: "Valid 10-digit customer mobile number is required." });
+          return;
+        }
+        if (!messageContent || typeof messageContent !== "string" || !messageContent.trim()) {
+          res.status(400).json({ error: "WhatsApp message content cannot be empty." });
+          return;
+        }
+        const effectiveKey = typeof idempotencyKey === "string" && idempotencyKey.trim() ? idempotencyKey.trim() : `wa-${customerId || "cust"}-${enquiryId || taskId || Date.now()}`;
+        const [existingLog] = await db.select().from(whatsappMessageLogsTable).where(eq(whatsappMessageLogsTable.idempotencyKey, effectiveKey));
+        if (existingLog && existingLog.sendStatus === "sent") {
+          res.json({
+            success: true,
+            alreadySent: true,
+            mode: existingLog.deliveryChannel,
+            whatsappUrl: existingLog.deliveryChannel === "whatsapp_web" ? `https://wa.me/91${cleanPhone2}?text=${encodeURIComponent(existingLog.messageContent)}` : void 0,
+            log: existingLog
+          });
+          return;
+        }
+        const safeSnapshot = Array.isArray(checklistSnapshot) ? checklistSnapshot.map((item, idx) => ({
+          id: typeof item.id === "number" ? item.id : void 0,
+          documentName: String(item.documentName || ""),
+          documentIcon: String(item.documentIcon || "\u{1F4C4}"),
+          documentDescription: item.documentDescription ? String(item.documentDescription) : null,
+          requirementType: String(item.requirementType || "Generally Required"),
+          conditionalTag: item.conditionalTag ? String(item.conditionalTag) : null,
+          displayOrder: typeof item.displayOrder === "number" ? item.displayOrder : idx + 1
+        })) : [];
+        const cloudToken = process.env.WHATSAPP_ACCESS_TOKEN;
+        const cloudPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+        let sendStatus = "sent";
+        let deliveryChannel = "whatsapp_web";
+        let whatsappMessageRef = `wa.me/91${cleanPhone2}`;
+        let failureReason = null;
+        let whatsappUrl = `https://wa.me/91${cleanPhone2}?text=${encodeURIComponent(
+          messageContent.trim()
+        )}`;
+        if (cloudToken && cloudPhoneId) {
+          deliveryChannel = "cloud_api";
+          whatsappUrl = void 0;
+          try {
+            const apiRes = await fetch(
+              `https://graph.facebook.com/v20.0/${cloudPhoneId}/messages`,
+              {
+                method: "POST",
+                headers: {
+                  Authorization: `Bearer ${cloudToken}`,
+                  "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                  messaging_product: "whatsapp",
+                  to: `91${cleanPhone2}`,
+                  type: "text",
+                  text: { body: messageContent.trim() }
+                })
+              }
+            );
+            const apiData = await apiRes.json().catch(() => ({}));
+            if (!apiRes.ok) {
+              sendStatus = "failed";
+              whatsappMessageRef = null;
+              failureReason = apiData?.error?.message || `WhatsApp API error (HTTP ${apiRes.status})`;
+            } else {
+              sendStatus = "sent";
+              whatsappMessageRef = apiData?.messages?.[0]?.id || "cloud-api-sent";
+            }
+          } catch (networkErr) {
+            sendStatus = "failed";
+            whatsappMessageRef = null;
+            failureReason = networkErr?.message || "Network interruption during WhatsApp API request";
+          }
+        }
+        let logRecord;
+        if (existingLog) {
+          const [updated] = await db.update(whatsappMessageLogsTable).set({
+            messageContent: messageContent.trim(),
+            includeConfirmation: Boolean(includeConfirmation),
+            includeChecklist: Boolean(includeChecklist),
+            checklistSnapshot: safeSnapshot,
+            sendStatus,
+            deliveryChannel,
+            whatsappMessageRef,
+            failureReason,
+            updatedAt: /* @__PURE__ */ new Date()
+          }).where(eq(whatsappMessageLogsTable.id, existingLog.id)).returning();
+          logRecord = updated;
+        } else {
+          const [inserted] = await db.insert(whatsappMessageLogsTable).values({
+            idempotencyKey: effectiveKey,
+            enquiryId: typeof enquiryId === "number" ? enquiryId : null,
+            taskId: typeof taskId === "number" ? taskId : null,
+            customerId: String(customerId || "AN-Pending"),
+            customerName: String(customerName || "Customer").trim(),
+            mobileNumber: cleanPhone2,
+            checklistServiceId: typeof checklistServiceId === "number" ? checklistServiceId : null,
+            serviceKey: typeof serviceKey === "string" ? serviceKey : null,
+            serviceName: String(serviceName || "Online Service").trim(),
+            includeConfirmation: Boolean(includeConfirmation),
+            includeChecklist: Boolean(includeChecklist),
+            checklistSnapshot: safeSnapshot,
+            messageContent: messageContent.trim(),
+            initiatedBy: typeof initiatedBy === "string" && initiatedBy.trim() ? initiatedBy.trim() : "Admin",
+            sendStatus,
+            deliveryChannel,
+            whatsappMessageRef,
+            failureReason
+          }).returning();
+          logRecord = inserted;
+        }
+        if (sendStatus === "failed") {
+          res.status(502).json({
+            success: false,
+            error: failureReason || "WhatsApp delivery failed",
+            log: logRecord
+          });
+          return;
+        }
+        res.json({
+          success: true,
+          alreadySent: false,
+          mode: deliveryChannel,
+          whatsappUrl,
+          log: logRecord
+        });
+      } catch (err) {
+        console.error("[checklists] Failed to send/log WhatsApp message:", err);
+        res.status(500).json({ error: err.message || "Failed to initiate WhatsApp delivery" });
+      }
+    });
+    checklistsRouter.patch("/whatsapp/logs/:id/status", async (req2, res) => {
+      try {
+        const id = Number(req2.params.id);
+        const { sendStatus, failureReason } = req2.body || {};
+        if (!id || !["initiated", "sent", "failed"].includes(sendStatus)) {
+          res.status(400).json({ error: "Valid log id and sendStatus required" });
+          return;
+        }
+        const [updated] = await db.update(whatsappMessageLogsTable).set({
+          sendStatus,
+          failureReason: sendStatus === "failed" ? String(failureReason || "Delivery failed") : null,
+          updatedAt: /* @__PURE__ */ new Date()
+        }).where(eq(whatsappMessageLogsTable.id, id)).returning();
+        res.json({ success: true, log: updated });
+      } catch (err) {
+        console.error("[checklists] Failed to update WhatsApp log status:", err);
+        res.status(500).json({ error: "Failed to update WhatsApp log status" });
+      }
+    });
+    checklistsRouter.get("/whatsapp/logs", async (req2, res) => {
+      try {
+        await ensureDocumentChecklistsSeeded();
+        const customerId = typeof req2.query.customerId === "string" ? req2.query.customerId.trim() : null;
+        const enquiryId = req2.query.enquiryId ? Number(req2.query.enquiryId) : null;
+        let logs;
+        if (customerId) {
+          logs = await db.select().from(whatsappMessageLogsTable).where(eq(whatsappMessageLogsTable.customerId, customerId)).orderBy(desc(whatsappMessageLogsTable.createdAt)).limit(50);
+        } else if (enquiryId) {
+          logs = await db.select().from(whatsappMessageLogsTable).where(eq(whatsappMessageLogsTable.enquiryId, enquiryId)).orderBy(desc(whatsappMessageLogsTable.createdAt)).limit(50);
+        } else {
+          logs = await db.select().from(whatsappMessageLogsTable).orderBy(desc(whatsappMessageLogsTable.createdAt)).limit(100);
+        }
+        res.json({ logs });
+      } catch (err) {
+        console.error("[checklists] Failed to fetch WhatsApp logs:", err);
+        res.status(500).json({ error: "Failed to fetch WhatsApp message logs" });
+      }
+    });
+  }
+});
+
 // src/lib/ai-recommendations-data.ts
 var INITIAL_AI_RECOMMENDATIONS;
 var init_ai_recommendations_data = __esm({
@@ -60512,11 +61900,11 @@ async function getPathwayCustomerDetails(id) {
   }
   return null;
 }
-var import_express2, adminRouter, handleDeleteGmailCredentials, handleDeleteDriveCredentials;
+var import_express3, adminRouter, handleDeleteGmailCredentials, handleDeleteDriveCredentials;
 var init_admin = __esm({
   "src/routes/admin.ts"() {
     "use strict";
-    import_express2 = __toESM(require_express2(), 1);
+    import_express3 = __toESM(require_express2(), 1);
     init_auth();
     init_src();
     init_drizzle_orm();
@@ -60526,11 +61914,12 @@ var init_admin = __esm({
     init_government_services_resolver();
     init_encryption();
     init_customer_data_service();
+    init_checklists();
     init_daily_report_engine();
     init_pdf_report_generator();
     init_daily_email_service();
     init_daily_report_scheduler();
-    adminRouter = (0, import_express2.Router)();
+    adminRouter = (0, import_express3.Router)();
     adminRouter.post("/login", async (req2, res) => {
       const { password } = req2.body;
       const { getAdminMasterPassword: getAdminMasterPassword2 } = await Promise.resolve().then(() => (init_admin_auth_service(), admin_auth_service_exports));
@@ -62817,6 +64206,7 @@ ${finalNotes}`;
         res.status(500).json({ error: "Failed to reveal password" });
       }
     });
+    adminRouter.use(checklistsRouter);
   }
 });
 
@@ -63011,7 +64401,7 @@ var init_cache2 = __esm({
 });
 
 // src/app.ts
-var import_express6 = __toESM(require_express2(), 1);
+var import_express7 = __toESM(require_express2(), 1);
 var import_cors = __toESM(require_lib3(), 1);
 var import_cookie_parser = __toESM(require_cookie_parser(), 1);
 var import_pino_http = __toESM(require_logger(), 1);
@@ -63020,7 +64410,7 @@ import path6 from "path";
 import fs6 from "fs";
 
 // src/routes/index.ts
-var import_express3 = __toESM(require_express2(), 1);
+var import_express4 = __toESM(require_express2(), 1);
 
 // src/routes/health.ts
 var import_express = __toESM(require_express2(), 1);
@@ -66967,7 +68357,7 @@ init_events();
 init_government_services_resolver();
 init_daily_report_scheduler();
 init_customer_data_service();
-var router2 = (0, import_express3.Router)();
+var router2 = (0, import_express4.Router)();
 router2.use(health_default);
 router2.get("/cron/daily-report", async (req2, res) => {
   try {
@@ -67461,13 +68851,13 @@ var routes_default = router2;
 init_admin();
 
 // src/routes/government-services.ts
-var import_express4 = __toESM(require_express2(), 1);
+var import_express5 = __toESM(require_express2(), 1);
 init_src();
 init_drizzle_orm();
 init_auth();
 init_cache2();
 init_events();
-var governmentServicesRouter = (0, import_express4.Router)();
+var governmentServicesRouter = (0, import_express5.Router)();
 function isValidHttpUrl(stringUrl) {
   if (!stringUrl || typeof stringUrl !== "string") return false;
   const trimmed = stringUrl.trim();
@@ -67650,9 +69040,9 @@ governmentServicesRouter.delete("/:id", authMiddleware, async (req2, res) => {
 });
 
 // src/routes/pathway-embed.ts
-var import_express5 = __toESM(require_express2(), 1);
+var import_express6 = __toESM(require_express2(), 1);
 init_admin();
-var pathwayEmbedRouter = (0, import_express5.Router)();
+var pathwayEmbedRouter = (0, import_express6.Router)();
 pathwayEmbedRouter.get("/customers", async (req2, res) => {
   try {
     const customers = await getPathwayCustomersList();
@@ -68569,7 +69959,7 @@ init_cache2();
 init_events();
 init_src();
 init_drizzle_orm();
-var app = (0, import_express6.default)();
+var app = (0, import_express7.default)();
 app.set("trust proxy", true);
 app.use(nativeCompression);
 var uploadsDir = process.env.VERCEL ? path6.resolve("/tmp", "uploads") : path6.resolve(process.cwd(), "artifacts/api-server/uploads");
@@ -68588,10 +69978,10 @@ app.use(
     credentials: true
   })
 );
-app.use(import_express6.default.json({ limit: "50mb" }));
-app.use(import_express6.default.urlencoded({ extended: true, limit: "50mb" }));
+app.use(import_express7.default.json({ limit: "50mb" }));
+app.use(import_express7.default.urlencoded({ extended: true, limit: "50mb" }));
 app.use((0, import_cookie_parser.default)());
-app.use("/uploads", import_express6.default.static(uploadsDir));
+app.use("/uploads", import_express7.default.static(uploadsDir));
 app.use(
   (0, import_pino_http.pinoHttp)({
     logger,
@@ -68657,7 +70047,7 @@ app.get("/api/services", handleServicesFetch);
 app.get("/services", handleServicesFetch);
 var clientDistDir = path6.resolve(process.cwd(), "artifacts/airnet-computers/dist/public");
 if (fs6.existsSync(clientDistDir)) {
-  app.use(import_express6.default.static(clientDistDir));
+  app.use(import_express7.default.static(clientDistDir));
   app.use((req2, res, next) => {
     if (req2.method === "GET" && !req2.path.startsWith("/api") && !req2.path.startsWith("/uploads")) {
       return res.sendFile(path6.join(clientDistDir, "index.html"));

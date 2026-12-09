@@ -76,7 +76,7 @@ export function getNotificationCategoryTheme(category?: string) {
   return { accent: "bg-[#edf2f7]", icon: icons.Bell };
 }
 
-const categories = ["All", "Identity", "Certificates", "Online Applications", "Document Services", "Financial Services"];
+const categories = ["All", "Identity", "Certificates", "Online Applications", "Document Services"];
 
 // Helper for standard Date-Month-Year (DD-MM-YYYY) format across all notification sections
 export function parseDateString(dateStr?: string | null): Date | null {
@@ -138,9 +138,15 @@ function App() {
   const [notice, setNotice] = useState("");
   const [activeSection, setActiveSection] = useState("top");
 
-  // Services state
+  // Services state (exclude Financial Services from user-facing website)
   const { data: servicesData, refetch: refetchServices } = useGetServices();
-  const services = Array.isArray(servicesData) ? servicesData : [];
+  const services = useMemo(
+    () =>
+      (Array.isArray(servicesData) ? servicesData : []).filter(
+        (s: any) => String(s?.category || "").trim().toLowerCase() !== "financial services"
+      ),
+    [servicesData]
+  );
 
   // Notifications state
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -151,8 +157,10 @@ function App() {
 
   // Dynamic Categories
   const availableCategories = useMemo(() => {
-    const base = ["All", "Identity", "Certificates", "Online Applications", "Document Services", "Financial Services"];
-    const dynamicCats = services.map((s: any) => s.category).filter(Boolean);
+    const base = ["All", "Identity", "Certificates", "Online Applications", "Document Services"];
+    const dynamicCats = services
+      .map((s: any) => s.category)
+      .filter((c: any) => Boolean(c) && String(c).trim().toLowerCase() !== "financial services");
     return Array.from(new Set([...base, ...dynamicCats]));
   }, [services]);
 
@@ -671,9 +679,9 @@ function App() {
               </div>
             ) : (
               <div className="space-y-12">
-                {/* 1. FEATURED NOTIFICATIONS SECTION */}
+                {/* 1. ONGOING NOTIFICATIONS SECTION */}
                 {featuredNotifications.length > 0 && (
-                  <section aria-label="Featured Notifications" className="space-y-5">
+                  <section aria-label="Ongoing Notifications" className="space-y-5">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b-2 border-[#f2b544]/60 pb-3.5">
                       <div className="flex items-center gap-3">
                         <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f2b544] text-[#032e60] shadow-sm">
@@ -682,10 +690,10 @@ function App() {
                         <div>
                           <div className="flex items-center gap-2">
                             <h3 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[#032e60]">
-                              Featured Notifications
+                              Ongoing Notifications
                             </h3>
                             <span className="rounded-full bg-[#f2b544] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#032e60] shadow-2xs">
-                              ⭐ Pinned Top
+                              ⭐ Ongoing
                             </span>
                           </div>
                           <p className="text-xs text-[#6e7d82] mt-0.5">
@@ -694,7 +702,7 @@ function App() {
                         </div>
                       </div>
                       <span className="self-start sm:self-center rounded-full bg-[#f2b544]/20 border border-[#f2b544]/50 px-3 py-1 text-xs font-bold text-[#032e60]">
-                        {featuredNotifications.length} {featuredNotifications.length === 1 ? "Featured Notification" : "Featured Notifications"}
+                        {featuredNotifications.length} {featuredNotifications.length === 1 ? "Ongoing Notification" : "Ongoing Notifications"}
                       </span>
                     </div>
 
@@ -731,7 +739,7 @@ function App() {
                               </span>
 
                               <span className="absolute right-3 top-3 rounded-full bg-[#f2b544] px-2.5 py-1 text-[9px] font-bold uppercase tracking-[.08em] text-[#032e60] shadow-xs flex items-center gap-1">
-                                <Star size={11} className="fill-[#032e60]" /> Featured
+                                <Star size={11} className="fill-[#032e60]" /> Ongoing
                               </span>
 
                               {item.organization && (
@@ -1464,7 +1472,7 @@ function NotificationDetailModal({
               </span>
               {notification.isFeatured && (
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-[#f2b544] text-[#032e60] flex items-center gap-1 shadow-2xs">
-                  <Star size={11} className="fill-[#032e60]" /> Featured Alert
+                  <Star size={11} className="fill-[#032e60]" /> Ongoing Alert
                 </span>
               )}
               {notification.organization && (
