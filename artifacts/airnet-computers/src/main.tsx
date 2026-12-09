@@ -40,6 +40,8 @@ function Root() {
             <Suspense fallback={<AdminFallback />}>
               <Switch>
                 <Route path="/admin/pathway/popout" component={PathwayPopout} />
+                <Route path="/admin" component={AdminLayout} />
+                <Route path="/admin/" component={AdminLayout} />
                 <Route path="/admin/*" component={AdminLayout} />
                 <Route path="*" component={App} />
               </Switch>

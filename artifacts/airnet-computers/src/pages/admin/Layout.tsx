@@ -524,6 +524,8 @@ export default function AdminLayout() {
           <ErrorBoundary fallbackTitle="Admin Module Error">
             <Suspense fallback={<ModuleLoadingFallback />}>
               <Switch>
+                <Route path="/admin" component={Dashboard} />
+                <Route path="/admin/" component={Dashboard} />
                 <Route path="/admin/dashboard" component={Dashboard} />
                 <Route path="/admin/pathway" component={Pathway} />
                 <Route path="/admin/tracker" component={ApplicationTracker} />

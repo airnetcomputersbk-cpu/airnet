@@ -5,7 +5,7 @@ import logoImage from "@assets/LOGO_1787581255968.png";
 import storefrontImage from "@assets/WhatsApp_Image_2026-08-27_at_10.54.13_AM_1787836315161.jpeg";
 import {
   AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, Bell, Calendar, Camera, Check, CheckCircle2, CircleHelp, Clock3, Copy, Eye, FileCheck2, FileText, Home, IdCard,
-  Landmark, Mail, MapPin, Menu, MessageCircle, MessageSquare, Navigation, Phone, Plus, Printer, Receipt, Search, Send, Share2, ShieldCheck, Star, Trash2, UsersRound,
+  Landmark, Mail, MapPin, Menu, MessageCircle, MessageSquare, Navigation, Phone, Plus, Printer, Receipt, Search, Send, Share2, ShieldCheck, Star, Trash2,
   WalletCards, X, type LucideIcon
 } from "lucide-react";
 import { useGetServices } from "@workspace/api-client-react";
@@ -453,7 +453,7 @@ function App() {
             </span>
           </button>
           
-          <nav className="desktop-only flex-1 flex justify-evenly items-center gap-1 xl:gap-3 text-[13px] xl:text-[15px] font-bold text-[#cfdae3]">
+          <nav className="desktop-only flex-1 min-w-0 flex justify-between items-center gap-1.5 xl:gap-3 lg:pl-4 xl:pl-8 text-[13px] xl:text-[15px] font-bold text-[#cfdae3]">
             {[
               ['top', 'Home'],
               ['services', 'Services'],
@@ -483,11 +483,8 @@ function App() {
               </button>
             ))}
           </nav>
-          <div className="flex items-center gap-2 shrink-0">
-            <a href="/admin/dashboard" className="desktop-only flex items-center gap-1.5 sm:gap-2 rounded-full border border-[#6686a2] px-3.5 xl:px-4 py-2 text-[12px] font-bold transition-colors hover:border-[#f2b544] hover:text-[#f2b544]">
-              <UsersRound size={15} /> Admin
-            </a>
-            <button data-testid="button-mobile-menu" onClick={() => setMobileOpen((value) => !value)} className="mobile-only grid h-10 w-10 place-items-center rounded-full border border-[#6686a2] text-white">
+          <div className="mobile-only flex items-center shrink-0">
+            <button data-testid="button-mobile-menu" onClick={() => setMobileOpen((value) => !value)} className="grid h-10 w-10 place-items-center rounded-full border border-[#6686a2] text-white">
               {mobileOpen ? <X size={19} /> : <Menu size={19} />}
             </button>
           </div>
