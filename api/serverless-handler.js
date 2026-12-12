@@ -59655,16 +59655,63 @@ async function listCustomerData(options) {
     params.push(service);
   }
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+  const servicesRes = await pool.query(`
+    SELECT DISTINCT service_name FROM customer_data ORDER BY service_name ASC
+  `);
+  const services = servicesRes.rows.map((r) => r.service_name).filter(Boolean);
+  if (options.limit && options.limit > 0) {
+    const limit = Math.min(Math.max(1, Math.floor(options.limit)), 200);
+    const statsRes = await pool.query(
+      `
+      SELECT
+        COUNT(*)::int AS total,
+        COUNT(DISTINCT customer_id)::int AS unique_customers,
+        COUNT(*) FILTER (
+          WHERE (encrypted_password IS NOT NULL AND BTRIM(encrypted_password) <> '')
+             OR (username IS NOT NULL AND BTRIM(username) <> '')
+        )::int AS with_credentials,
+        COUNT(*) FILTER (
+          WHERE acknowledgement_number IS NOT NULL AND BTRIM(acknowledgement_number) <> ''
+        )::int AS with_ack
+      FROM customer_data
+      ${whereClause}
+      `,
+      params
+    );
+    const sRow = statsRes.rows[0] || {};
+    const total = Number(sRow.total) || 0;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const page = Math.min(Math.max(1, Math.floor(options.page || 1)), totalPages);
+    const offset = (page - 1) * limit;
+    const query2 = `
+      SELECT * FROM customer_data
+      ${whereClause}
+      ORDER BY ${sortColumn} ${sortOrder}
+      LIMIT $${params.length + 1} OFFSET $${params.length + 2}
+    `;
+    const res2 = await pool.query(query2, [...params, limit, offset]);
+    const records2 = res2.rows.map((row) => formatCustomerRecord(row, false));
+    return {
+      records: records2,
+      total,
+      page,
+      limit,
+      totalPages,
+      stats: {
+        total,
+        uniqueCustomers: Number(sRow.unique_customers) || 0,
+        withCredentials: Number(sRow.with_credentials) || 0,
+        withAck: Number(sRow.with_ack) || 0
+      },
+      services
+    };
+  }
   const query = `
     SELECT * FROM customer_data
     ${whereClause}
     ORDER BY ${sortColumn} ${sortOrder}
   `;
   const res = await pool.query(query, params);
-  const servicesRes = await pool.query(`
-    SELECT DISTINCT service_name FROM customer_data ORDER BY service_name ASC
-  `);
-  const services = servicesRes.rows.map((r) => r.service_name).filter(Boolean);
   const records = res.rows.map((row) => formatCustomerRecord(row, false));
   return {
     records,
@@ -64105,12 +64152,16 @@ ${finalNotes}`;
     });
     adminRouter.get("/data", async (req2, res) => {
       try {
-        const { search, service, sortBy, sortOrder } = req2.query;
+        const { search, service, sortBy, sortOrder, page, limit } = req2.query;
+        const parsedPage = typeof page === "string" && page.trim() ? parseInt(page, 10) : void 0;
+        const parsedLimit = typeof limit === "string" && limit.trim() ? parseInt(limit, 10) : void 0;
         const result = await listCustomerData({
           search: typeof search === "string" ? search : void 0,
           service: typeof service === "string" ? service : void 0,
           sortBy: sortBy || "createdAt",
-          sortOrder: sortOrder || "desc"
+          sortOrder: sortOrder || "desc",
+          page: parsedPage && !isNaN(parsedPage) ? parsedPage : void 0,
+          limit: parsedLimit && !isNaN(parsedLimit) ? parsedLimit : void 0
         });
         res.json(result);
       } catch (err) {

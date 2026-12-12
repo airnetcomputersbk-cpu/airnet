@@ -6,6 +6,7 @@ import { getCachedData, setCachedData } from "../../lib/dataCache";
 import { useLiveSync } from "../../hooks/useLiveSync";
 import { usePathway } from "../../context/PathwayContext";
 import { AdminWhatsAppModal } from "../../components/AdminWhatsAppModal";
+import { AdminPagination, usePagination } from "../../components/AdminPagination";
 import { NotificationApplication } from "../../lib/whatsapp-templates";
 import { formatDateDMY, formatDateTimeDMY } from "../../lib/dateUtils";
 
@@ -427,6 +428,20 @@ export default function Enquiries() {
     return matchesCustomer && matchesSearch && matchesStatus;
   });
 
+  const {
+    currentPage,
+    setCurrentPage,
+    pageSize,
+    totalItems,
+    totalPages,
+    paginatedItems: paginatedEnquiries,
+    resetPage,
+  } = usePagination(filteredEnquiries, 20);
+
+  useEffect(() => {
+    resetPage();
+  }, [search, statusFilter, selectedCustomerFilter, resetPage]);
+
   return (
     <div>
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-5">
@@ -525,27 +540,28 @@ export default function Enquiries() {
       )}
 
       <div className="bg-white rounded-xl shadow-sm border border-[#e5e7eb] overflow-hidden">
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="bg-gray-50 border-b border-gray-200 text-sm text-gray-500">
-              <th className="p-4 font-medium">Date</th>
-              <th className="p-4 font-medium">Customer Details</th>
-              <th className="p-4 font-medium">Service Needed</th>
-              <th className="p-4 font-medium">Status</th>
-              <th className="p-4 font-medium text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr>
-                <td colSpan={5} className="p-8 text-center text-gray-500">Loading enquiries...</td>
+        <div className="overflow-x-auto custom-scrollbar">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-gray-50 border-b border-gray-200 text-sm text-gray-500">
+                <th className="p-4 font-medium">Date</th>
+                <th className="p-4 font-medium">Customer Details</th>
+                <th className="p-4 font-medium">Service Needed</th>
+                <th className="p-4 font-medium">Status</th>
+                <th className="p-4 font-medium text-right">Actions</th>
               </tr>
-            ) : filteredEnquiries.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="p-8 text-center text-gray-500">No enquiries found.</td>
-              </tr>
-            ) : (
-              filteredEnquiries.map((enq) => {
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan={5} className="p-8 text-center text-gray-500">Loading enquiries...</td>
+                </tr>
+              ) : filteredEnquiries.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="p-8 text-center text-gray-500">No enquiries found.</td>
+                </tr>
+              ) : (
+                paginatedEnquiries.map((enq) => {
                 const userQueryCount = getCustomerQueryCount(enq);
 
                 return (
@@ -676,8 +692,17 @@ export default function Enquiries() {
                 );
               })
             )}
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </div>
+        <AdminPagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={totalItems}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          itemLabel="enquiries"
+        />
       </div>
 
       {/* Record to Ledger Modal */}

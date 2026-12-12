@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Route,
   Search,
@@ -30,6 +30,7 @@ import {
   Laptop
 } from "lucide-react";
 import { usePathway, PathwayCustomer } from "../../context/PathwayContext";
+import { AdminPagination, usePagination } from "../../components/AdminPagination";
 import { copyTextToClipboard } from "../../lib/clipboard";
 
 export default function PathwayPage() {
@@ -78,6 +79,20 @@ export default function PathwayPage() {
 
     return matchesSearch && matchesStatus;
   });
+
+  const {
+    currentPage,
+    setCurrentPage,
+    pageSize,
+    totalItems,
+    totalPages,
+    paginatedItems: paginatedCustomers,
+    resetPage,
+  } = usePagination(filtered, 20);
+
+  useEffect(() => {
+    resetPage();
+  }, [search, statusFilter, resetPage]);
 
   // Analytics stats
   const totalCustomers = customerList.length;
@@ -425,21 +440,22 @@ export default function PathwayPage() {
             No customer records matched your query.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 font-semibold uppercase text-[10px] tracking-wider border-b border-slate-200">
-                <tr>
-                  <th className="py-3 px-4">Customer ID</th>
-                  <th className="py-3 px-4">Customer Name</th>
-                  <th className="py-3 px-4">Mobile Number</th>
-                  <th className="py-3 px-4">Service Name</th>
-                  <th className="py-3 px-4">Application Status</th>
-                  <th className="py-3 px-4">Processing Stage</th>
-                  <th className="py-3 px-4 text-right">Pathway Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                {filtered.map((item) => (
+          <>
+            <div className="overflow-x-auto custom-scrollbar">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-500 font-semibold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                  <tr>
+                    <th className="py-3 px-4">Customer ID</th>
+                    <th className="py-3 px-4">Customer Name</th>
+                    <th className="py-3 px-4">Mobile Number</th>
+                    <th className="py-3 px-4">Service Name</th>
+                    <th className="py-3 px-4">Application Status</th>
+                    <th className="py-3 px-4">Processing Stage</th>
+                    <th className="py-3 px-4 text-right">Pathway Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                  {paginatedCustomers.map((item) => (
                   <tr
                     key={item.id}
                     className="hover:bg-slate-50/80 transition-colors group"
@@ -517,7 +533,16 @@ export default function PathwayPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+            <AdminPagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={totalItems}
+              pageSize={pageSize}
+              onPageChange={setCurrentPage}
+              itemLabel="dossiers"
+            />
+          </>
         )}
       </div>
     </div>

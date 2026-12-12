@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useDeferredValue } from "react";
 import { useLiveSync } from "../../hooks/useLiveSync";
 import { formatDateDMY, formatDateTimeDMY } from "../../lib/dateUtils";
+import { AdminPagination, usePagination } from "../../components/AdminPagination";
 import {
   IndianRupee,
   TrendingUp,
@@ -400,6 +401,34 @@ export default function Reports() {
       return matchSearch && matchPayment;
     });
   }, [periodData.filteredItems, deferredSearch, filterPayment]);
+
+  const {
+    currentPage: dayPage,
+    setCurrentPage: setDayPage,
+    pageSize: dayPageSize,
+    totalItems: dayTotalItems,
+    totalPages: dayTotalPages,
+    paginatedItems: paginatedDayWiseList,
+    resetPage: resetDayPage,
+  } = usePagination(periodData.dayWiseList, 20);
+
+  const {
+    currentPage: txPage,
+    setCurrentPage: setTxPage,
+    pageSize: txPageSize,
+    totalItems: txTotalItems,
+    totalPages: txTotalPages,
+    paginatedItems: paginatedTransactions,
+    resetPage: resetTxPage,
+  } = usePagination(tableTransactions, 20);
+
+  useEffect(() => {
+    resetDayPage();
+  }, [checkMode, selectedMonth, resetDayPage]);
+
+  useEffect(() => {
+    resetTxPage();
+  }, [search, filterPayment, checkMode, selectedDate, selectedMonth, rangeStartDate, rangeEndDate, resetTxPage]);
 
   // Quick Action Handlers
   const setQuickToday = () => {
@@ -956,7 +985,7 @@ export default function Reports() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {periodData.dayWiseList.map((day) => (
+                  {paginatedDayWiseList.map((day) => (
                     <tr key={day.dateStr} className="hover:bg-gray-50 transition-colors">
                       <td className="p-2.5 font-semibold text-gray-900 whitespace-nowrap">
                         {formatDateDMY(day.dateStr)}
@@ -990,6 +1019,15 @@ export default function Reports() {
                 </tbody>
               </table>
             </div>
+            <AdminPagination
+              currentPage={dayPage}
+              totalPages={dayTotalPages}
+              totalItems={dayTotalItems}
+              pageSize={dayPageSize}
+              onPageChange={setDayPage}
+              itemLabel="days"
+              className="rounded-lg border border-gray-200"
+            />
           </div>
         )}
       </div>
@@ -1066,7 +1104,7 @@ export default function Reports() {
                   </td>
                 </tr>
               ) : (
-                tableTransactions.map((t) => (
+                paginatedTransactions.map((t) => (
                   <tr key={t.id} className="hover:bg-gray-50/80 transition-colors">
                     <td className="p-3.5 whitespace-nowrap text-gray-600">
                       <div className="font-semibold text-gray-900">{formatDateDMY(t.dateStr)}</div>
@@ -1151,6 +1189,14 @@ export default function Reports() {
             )}
           </table>
         </div>
+        <AdminPagination
+          currentPage={txPage}
+          totalPages={txTotalPages}
+          totalItems={txTotalItems}
+          pageSize={txPageSize}
+          onPageChange={setTxPage}
+          itemLabel="transactions"
+        />
       </div>
     </div>
   );

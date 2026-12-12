@@ -4,6 +4,7 @@ import { useGetServices } from "@workspace/api-client-react";
 import { useModal } from "../../context/ModalContext";
 import { useLiveSync } from "../../hooks/useLiveSync";
 import DocumentChecklistsPanel from "../../components/DocumentChecklistsPanel";
+import { AdminPagination, usePagination } from "../../components/AdminPagination";
 
 const CATEGORY_THEME_PRESETS: Record<string, { accent: string; icon: string }> = {
   "Identity": { accent: "bg-[#e5f0ea]", icon: "IdCard" },
@@ -195,6 +196,20 @@ export default function Services() {
     s.category?.toLowerCase().includes(search.toLowerCase()) ||
     s.price?.toLowerCase().includes(search.toLowerCase())
   );
+
+  const {
+    currentPage,
+    setCurrentPage,
+    pageSize,
+    totalItems,
+    totalPages,
+    paginatedItems: paginatedServices,
+    resetPage,
+  } = usePagination(filteredServices, 20);
+
+  useEffect(() => {
+    resetPage();
+  }, [search, resetPage]);
 
   return (
     <div className="space-y-6">
@@ -396,7 +411,7 @@ export default function Services() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 text-sm">
-              {filteredServices.map((service: any) => (
+              {paginatedServices.map((service: any) => (
                 <tr key={service.id} className="hover:bg-blue-50/30 transition-colors">
                   <td className="p-4">
                     <div className="font-bold text-[#032e60]">{service.title}</div>
@@ -441,6 +456,14 @@ export default function Services() {
             </tbody>
           </table>
         </div>
+        <AdminPagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={totalItems}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          itemLabel="services"
+        />
       </div>
 
       {/* ================= MODAL: EDIT SERVICE ================= */}

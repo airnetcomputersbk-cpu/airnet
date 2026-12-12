@@ -32,6 +32,7 @@ import { useModal } from "../../context/ModalContext";
 import { getCachedData, setCachedData } from "../../lib/dataCache";
 import { useLiveSync } from "../../hooks/useLiveSync";
 import { usePathway } from "../../context/PathwayContext";
+import { AdminPagination, usePagination } from "../../components/AdminPagination";
 import {
   getAcceptedWhatsAppMessage,
   getRejectedWhatsAppMessage,
@@ -701,6 +702,20 @@ Thank you for choosing Airnet Computers!`;
     return matchesSearch && matchesStatus && matchesPriority;
   });
 
+  const {
+    currentPage,
+    setCurrentPage,
+    pageSize,
+    totalItems,
+    totalPages,
+    paginatedItems: paginatedTasks,
+    resetPage,
+  } = usePagination(filteredTasks, 20);
+
+  useEffect(() => {
+    resetPage();
+  }, [search, statusFilter, priorityFilter, resetPage]);
+
   // Calculate Metrics
   const totalTasks = tasks.length;
   const inProgressCount = tasks.filter(t => t.status === "In Progress").length;
@@ -866,8 +881,9 @@ Thank you for choosing Airnet Computers!`;
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4">
-          {filteredTasks.map((task) => {
+        <>
+          <div className="grid grid-cols-1 gap-4">
+            {paginatedTasks.map((task) => {
             const completedStepsCount = task.steps.filter(s => s.status === "completed").length;
             const totalStepsCount = task.steps.length;
 
@@ -1119,7 +1135,18 @@ Thank you for choosing Airnet Computers!`;
               </div>
             );
           })}
-        </div>
+          </div>
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <AdminPagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={totalItems}
+              pageSize={pageSize}
+              onPageChange={setCurrentPage}
+              itemLabel="applications"
+            />
+          </div>
+        </>
       )}
 
       {/* ================= MODAL: MANAGE STEPS & PROGRESS TIMELINE ================= */}

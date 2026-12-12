@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useModal } from "../../context/ModalContext";
 import { getCachedData, setCachedData } from "../../lib/dataCache";
 import { useLiveSync } from "../../hooks/useLiveSync";
+import { AdminPagination, usePagination } from "../../components/AdminPagination";
 import {
   Bell,
   Plus,
@@ -752,6 +753,20 @@ export default function NotificationsAdmin() {
     return true;
   });
 
+  const {
+    currentPage,
+    setCurrentPage,
+    pageSize,
+    totalItems,
+    totalPages,
+    paginatedItems: paginatedNotifications,
+    resetPage,
+  } = usePagination(filteredNotifications, 20);
+
+  useEffect(() => {
+    resetPage();
+  }, [activeTab, searchQuery, resetPage]);
+
   // Calculate statistics
   const totalCount = notifications.length;
   const featuredCount = notifications.filter((n) => n.isFeatured).length;
@@ -934,23 +949,24 @@ export default function NotificationsAdmin() {
             </button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
-                  <th className="py-3 px-4">Poster / Preview</th>
-                  <th className="py-3 px-4">Title & Department</th>
-                  <th className="py-3 px-4">Category</th>
-                  <th className="py-3 px-4">Vacancies & Eligibility</th>
-                  <th className="py-3 px-4">Last Date</th>
-                  <th className="py-3 px-4 text-center">Ongoing Status</th>
-                  <th className="py-3 px-4 text-center">Status</th>
-                  <th className="py-3 px-4 text-center">Views</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
-                {filteredNotifications.map((item) => {
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                    <th className="py-3 px-4">Poster / Preview</th>
+                    <th className="py-3 px-4">Title & Department</th>
+                    <th className="py-3 px-4">Category</th>
+                    <th className="py-3 px-4">Vacancies & Eligibility</th>
+                    <th className="py-3 px-4">Last Date</th>
+                    <th className="py-3 px-4 text-center">Ongoing Status</th>
+                    <th className="py-3 px-4 text-center">Status</th>
+                    <th className="py-3 px-4 text-center">Views</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {paginatedNotifications.map((item) => {
                   const parsedLast = parseDateString(item.lastDate);
                   const isExpiringSoon =
                     parsedLast &&
@@ -1174,6 +1190,15 @@ export default function NotificationsAdmin() {
               </tbody>
             </table>
           </div>
+          <AdminPagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={totalItems}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            itemLabel="notifications"
+          />
+          </>
         )}
       </div>
 

@@ -3183,15 +3183,19 @@ adminRouter.get("/documents/activity-logs", async (req, res) => {
 // 14. Centralized Customer Data Management Endpoints (/api/admin/data)
 // ============================================================================
 
-// List Customer Data with search, filter, and sort
+// List Customer Data with search, filter, sort, and optional pagination
 adminRouter.get("/data", async (req, res) => {
   try {
-    const { search, service, sortBy, sortOrder } = req.query;
+    const { search, service, sortBy, sortOrder, page, limit } = req.query;
+    const parsedPage = typeof page === "string" && page.trim() ? parseInt(page, 10) : undefined;
+    const parsedLimit = typeof limit === "string" && limit.trim() ? parseInt(limit, 10) : undefined;
     const result = await listCustomerData({
       search: typeof search === "string" ? search : undefined,
       service: typeof service === "string" ? service : undefined,
       sortBy: (sortBy as any) || "createdAt",
       sortOrder: (sortOrder as any) || "desc",
+      page: parsedPage && !isNaN(parsedPage) ? parsedPage : undefined,
+      limit: parsedLimit && !isNaN(parsedLimit) ? parsedLimit : undefined,
     });
     res.json(result);
   } catch (err: any) {

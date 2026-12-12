@@ -24,14 +24,13 @@ import {
   Settings,
   HardDrive,
   Users,
-  ChevronLeft,
-  ChevronRight,
   Filter,
   Plus,
   Info,
 } from "lucide-react";
 import { useModal } from "../../context/ModalContext";
 import { useLiveSync } from "../../hooks/useLiveSync";
+import { AdminPagination } from "../../components/AdminPagination";
 import { getCachedData, setCachedData } from "../../lib/dataCache";
 import { formatDateDMY, formatDateTimeDMY } from "../../lib/dateUtils";
 
@@ -112,9 +111,9 @@ export default function Documents() {
   const [filterCustomerStatus, setFilterCustomerStatus] = useState<"completed" | "all">("completed");
   const [filterDocStatus, setFilterDocStatus] = useState<"All" | "WithDocs" | "WithoutDocs">("All");
 
-  // Pagination state
+  // Pagination state (defaults to 20 rows per page)
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(15);
+  const [pageSize, setPageSize] = useState(20);
 
   // Modals state
   const [viewCustomer, setViewCustomer] = useState<CustomerRecordEntry | null>(null);
@@ -272,11 +271,24 @@ export default function Documents() {
   }, [customers, deferredSearch, filterService, filterDocStatus]);
 
   // Paginated Customers
-  const totalPages = Math.ceil(filteredCustomers.length / pageSize) || 1;
+  const totalPages = Math.max(1, Math.ceil(filteredCustomers.length / pageSize));
+  const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
   const paginatedCustomers = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
+    const start = (safeCurrentPage - 1) * pageSize;
     return filteredCustomers.slice(start, start + pageSize);
-  }, [filteredCustomers, currentPage, pageSize]);
+  }, [filteredCustomers, safeCurrentPage, pageSize]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    } else if (currentPage < 1) {
+      setCurrentPage(1);
+    }
+  }, [currentPage, totalPages]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [deferredSearch, filterService, filterCustomerStatus, filterDocStatus]);
 
   // Helper to format file sizes
   const formatFileSize = (bytes: number): string => {
@@ -1203,49 +1215,16 @@ export default function Documents() {
         </div>
 
         {/* Pagination Bar */}
-        <div className="px-4 py-3 bg-slate-50 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
-          <div className="flex items-center gap-2">
-            <span>Show</span>
-            <select
-              value={pageSize}
-              onChange={(e) => {
-                setPageSize(Number(e.target.value));
-                setCurrentPage(1);
-              }}
-              className="bg-white border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            >
-              <option value={10}>10</option>
-              <option value={15}>15</option>
-              <option value={25}>25</option>
-              <option value={50}>50</option>
-              <option value={100}>100</option>
-            </select>
-            <span>records per page</span>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <span className="mr-2">
-              Page <span className="font-bold text-slate-900">{currentPage}</span> of{" "}
-              <span className="font-bold text-slate-900">{totalPages}</span>
-            </span>
-            <button
-              type="button"
-              disabled={currentPage <= 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <button
-              type="button"
-              disabled={currentPage >= totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
-        </div>
+        <AdminPagination
+          currentPage={safeCurrentPage}
+          totalPages={totalPages}
+          totalItems={filteredCustomers.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          itemLabel="customers"
+          pageSizeOptions={[10, 15, 20, 25, 50, 100]}
+          onPageSizeChange={setPageSize}
+        />
       </div>
 
       {/* =========================================================================

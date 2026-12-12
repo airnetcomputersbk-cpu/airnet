@@ -28,6 +28,7 @@ import { useModal } from "../../context/ModalContext";
 import { usePathway } from "../../context/PathwayContext";
 import { useLiveSync } from "../../hooks/useLiveSync";
 import { formatDateDMY, formatDateTimeDMY } from "../../lib/dateUtils";
+import { AdminPagination, DEFAULT_ADMIN_PAGE_SIZE } from "../../components/AdminPagination";
 
 export interface CustomerDataRecord {
   id: number;
@@ -56,11 +57,20 @@ export default function CustomerDataPage() {
   const [loading, setLoading] = useState(true);
   const [servicesList, setServicesList] = useState<string[]>([]);
 
-  // Search, Filter, Sort
+  // Search, Filter, Sort & Pagination
   const [search, setSearch] = useState("");
   const [selectedService, setSelectedService] = useState("All");
   const [sortBy, setSortBy] = useState<"createdAt" | "customerName" | "customerId">("createdAt");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalRecords, setTotalRecords] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [serverStats, setServerStats] = useState<{
+    total: number;
+    uniqueCustomers: number;
+    withCredentials: number;
+    withAck: number;
+  } | null>(null);
 
   // Modals
   const [showAddModal, setShowAddModal] = useState(false);
@@ -89,7 +99,7 @@ export default function CustomerDataPage() {
     notes: "",
   });
 
-  const fetchRecords = async (silent = false) => {
+  const fetchRecords = async (silent = false, targetPage = currentPage) => {
     if (!silent) setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -97,11 +107,21 @@ export default function CustomerDataPage() {
       if (selectedService !== "All") params.set("service", selectedService);
       params.set("sortBy", sortBy);
       params.set("sortOrder", sortOrder);
+      params.set("page", String(targetPage));
+      params.set("limit", String(DEFAULT_ADMIN_PAGE_SIZE));
 
       const res = await fetch(`/api/admin/data?${params.toString()}`);
       if (!res.ok) throw new Error("Failed to load records");
       const data = await res.json();
       setRecords(data.records || []);
+      setTotalRecords(typeof data.total === "number" ? data.total : (data.records || []).length);
+      setTotalPages(typeof data.totalPages === "number" ? Math.max(1, data.totalPages) : 1);
+      if (typeof data.page === "number" && data.page !== currentPage) {
+        setCurrentPage(data.page);
+      }
+      if (data.stats) {
+        setServerStats(data.stats);
+      }
       if (Array.isArray(data.services) && data.services.length > 0) {
         setServicesList(data.services);
       }
@@ -116,8 +136,8 @@ export default function CustomerDataPage() {
   };
 
   useEffect(() => {
-    fetchRecords();
-  }, [search, selectedService, sortBy, sortOrder]);
+    fetchRecords(false, currentPage);
+  }, [search, selectedService, sortBy, sortOrder, currentPage]);
 
   // Real-time synchronization
   useLiveSync("data", () => fetchRecords(true));
@@ -317,14 +337,15 @@ export default function CustomerDataPage() {
     });
   };
 
-  // Quick stats
+  // Quick stats (uses server-wide totals when paginated)
   const stats = useMemo(() => {
+    if (serverStats) return serverStats;
     const total = records.length;
     const uniqueCustomers = new Set(records.map((r) => r.customerId)).size;
     const withCredentials = records.filter((r) => r.hasPassword || (r.username && r.username.trim())).length;
     const withAck = records.filter((r) => r.acknowledgementNumber && r.acknowledgementNumber.trim()).length;
     return { total, uniqueCustomers, withCredentials, withAck };
-  }, [records]);
+  }, [records, serverStats]);
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12 animate-in fade-in duration-150">
@@ -432,12 +453,18 @@ export default function CustomerDataPage() {
             type="text"
             placeholder="Search by Customer ID, Name, Mobile, Service, Aadhaar, Username..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setCurrentPage(1);
+            }}
             className="w-full pl-9 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium text-slate-800"
           />
           {search && (
             <button
-              onClick={() => setSearch("")}
+              onClick={() => {
+                setSearch("");
+                setCurrentPage(1);
+              }}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
             >
               ✕
@@ -452,7 +479,10 @@ export default function CustomerDataPage() {
             <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <select
               value={selectedService}
-              onChange={(e) => setSelectedService(e.target.value)}
+              onChange={(e) => {
+                setSelectedService(e.target.value);
+                setCurrentPage(1);
+              }}
               className="bg-transparent text-slate-700 font-semibold focus:outline-none cursor-pointer max-w-[160px] truncate"
             >
               <option value="All">All Services</option>
@@ -469,7 +499,10 @@ export default function CustomerDataPage() {
             <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
+              onChange={(e) => {
+                setSortBy(e.target.value as any);
+                setCurrentPage(1);
+              }}
               className="bg-transparent text-slate-700 font-semibold focus:outline-none cursor-pointer"
             >
               <option value="createdAt">Creation Date</option>
@@ -478,7 +511,10 @@ export default function CustomerDataPage() {
             </select>
             <button
               type="button"
-              onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
+              onClick={() => {
+                setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+                setCurrentPage(1);
+              }}
               className="font-bold text-blue-600 hover:text-blue-800 px-1"
               title={sortOrder === "asc" ? "Ascending order" : "Descending order"}
             >
@@ -798,16 +834,21 @@ export default function CustomerDataPage() {
           </table>
         </div>
 
-        {/* Footer info bar */}
-        <div className="p-3 bg-slate-50/80 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
-          <span>
-            Showing <strong>{records.length}</strong> customer records
-          </span>
-          <span className="flex items-center gap-1 text-slate-400">
-            <ShieldCheck size={13} className="text-emerald-600" />
-            AES-256 GCM Reversible Credentials Protection
-          </span>
-        </div>
+        {/* Footer pagination & encryption status bar */}
+        <AdminPagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={totalRecords}
+          pageSize={DEFAULT_ADMIN_PAGE_SIZE}
+          onPageChange={setCurrentPage}
+          itemLabel="customer records"
+          rightSlot={
+            <span className="flex items-center gap-1 text-[11px] text-slate-400">
+              <ShieldCheck size={13} className="text-emerald-600" />
+              AES-256 GCM Reversible Credentials Protection
+            </span>
+          }
+        />
       </div>
 
       {/* =====================================================================

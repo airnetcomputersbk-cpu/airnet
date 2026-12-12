@@ -4,6 +4,7 @@ import { useModal } from "../../context/ModalContext";
 import { getCachedData, setCachedData } from "../../lib/dataCache";
 import { useLiveSync } from "../../hooks/useLiveSync";
 import { usePathway } from "../../context/PathwayContext";
+import { AdminPagination, usePagination } from "../../components/AdminPagination";
 import { formatDateDMY, formatDateTimeDMY } from "../../lib/dateUtils";
 
 type RecordEntry = {
@@ -396,6 +397,20 @@ export default function Records() {
     return matchesSearch && matchesPendingStatus && matchesPayment;
   });
 
+  const {
+    currentPage,
+    setCurrentPage,
+    pageSize,
+    totalItems,
+    totalPages,
+    paginatedItems: paginatedRecords,
+    resetPage,
+  } = usePagination(filteredRecords, 20);
+
+  useEffect(() => {
+    resetPage();
+  }, [search, filterPendingStatus, filterPayment, resetPage]);
+
   const isFiltered = Boolean(deferredSearch.trim() || filterPendingStatus !== "All" || filterPayment !== "All");
 
   const totalCharged = records.reduce((sum, r) => sum + (Number(r.amountCharged) || ((Number(r.amountPaid) || 0) + (Number(r.amountPending) || 0))), 0);
@@ -556,43 +571,42 @@ export default function Records() {
 
       {/* Ledger Records Table */}
       <div className="bg-white rounded-xl shadow-sm border border-[#e5e7eb] overflow-hidden">
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="bg-gray-50 border-b border-gray-200 text-sm text-gray-600">
-              <th className="p-4 font-semibold">SL No.</th>
-              <th className="p-4 font-semibold">Customer ID</th>
-              <th className="p-4 font-semibold">Date of Application</th>
-              <th className="p-4 font-semibold">Customer Info</th>
-              <th className="p-4 font-semibold">Service</th>
-              <th className="p-4 font-semibold text-blue-900">Amount Charged</th>
-              <th className="p-4 font-semibold text-emerald-800">Paid Amount</th>
-              <th className="p-4 font-semibold text-amber-900">Due Amount</th>
-              <th className="p-4 font-semibold text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr>
-                <td colSpan={9} className="p-10 text-center text-gray-500">
-                  <RefreshCw className="animate-spin mx-auto mb-2 text-[#177d70]" size={22} />
-                  Loading customer records from Track New Application Task...
-                </td>
+        <div className="overflow-x-auto custom-scrollbar">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-gray-50 border-b border-gray-200 text-sm text-gray-600">
+                <th className="p-4 font-semibold">Customer ID</th>
+                <th className="p-4 font-semibold">Date of Application</th>
+                <th className="p-4 font-semibold">Customer Info</th>
+                <th className="p-4 font-semibold">Service</th>
+                <th className="p-4 font-semibold text-blue-900">Amount Charged</th>
+                <th className="p-4 font-semibold text-emerald-800">Paid Amount</th>
+                <th className="p-4 font-semibold text-amber-900">Due Amount</th>
+                <th className="p-4 font-semibold text-right">Action</th>
               </tr>
-            ) : filteredRecords.length === 0 ? (
-              <tr>
-                <td colSpan={9} className="p-10 text-center text-gray-500">
-                  No records found matching your filters.
-                </td>
-              </tr>
-            ) : (
-              filteredRecords.map((rec, index) => {
-                const charged = rec.amountCharged ?? ((rec.amountPaid ?? 0) + (rec.amountPending ?? 0));
-                const paid = rec.amountPaid ?? 0;
-                const due = rec.amountPending ?? Math.max(0, charged - paid);
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan={8} className="p-10 text-center text-gray-500">
+                    <RefreshCw className="animate-spin mx-auto mb-2 text-[#177d70]" size={22} />
+                    Loading customer records from Track New Application Task...
+                  </td>
+                </tr>
+              ) : filteredRecords.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="p-10 text-center text-gray-500">
+                    No records found matching your filters.
+                  </td>
+                </tr>
+              ) : (
+                paginatedRecords.map((rec) => {
+                  const charged = rec.amountCharged ?? ((rec.amountPaid ?? 0) + (rec.amountPending ?? 0));
+                  const paid = rec.amountPaid ?? 0;
+                  const due = rec.amountPending ?? Math.max(0, charged - paid);
 
-                return (
-                  <tr key={`${rec.source}-${rec.id}`} className="border-b border-gray-100 hover:bg-gray-50/80 transition-colors">
-                    <td className="p-4 text-gray-500 font-medium text-sm">{filteredRecords.length - index}</td>
+                  return (
+                    <tr key={`${rec.source}-${rec.id}`} className="border-b border-gray-100 hover:bg-gray-50/80 transition-colors">
                     <td className="p-4">
                       <span className="font-mono font-bold text-[#032e60] bg-blue-50 px-2 py-0.5 rounded text-xs">
                         {rec.customerId || "AN-MIGRATED"}
@@ -681,8 +695,17 @@ export default function Records() {
               );
             })
           )}
-        </tbody>
-        </table>
+          </tbody>
+          </table>
+        </div>
+        <AdminPagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={totalItems}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          itemLabel="customer records"
+        />
       </div>
 
       {/* Add Manual Record Modal */}

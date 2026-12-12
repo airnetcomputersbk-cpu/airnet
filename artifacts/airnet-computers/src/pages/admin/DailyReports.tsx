@@ -29,6 +29,7 @@ import {
   ChevronUp
 } from "lucide-react";
 import { formatDateDMY, formatDateTimeDMY } from "../../lib/dateUtils";
+import { AdminPagination, usePagination } from "../../components/AdminPagination";
 
 interface ReportSettings {
   id: string;
@@ -280,6 +281,34 @@ export default function DailyReports() {
       setMetricsLoading(false);
     }
   };
+
+  const statusBreakdownRows = metrics?.statusBreakdown || [];
+  const immediateAttentionRows = metrics?.immediateAttention || [];
+
+  const {
+    currentPage: statusPage,
+    setCurrentPage: setStatusPage,
+    pageSize: statusPageSize,
+    totalItems: statusTotalItems,
+    totalPages: statusTotalPages,
+    paginatedItems: paginatedStatusBreakdown,
+    resetPage: resetStatusPage,
+  } = usePagination(statusBreakdownRows, 20);
+
+  const {
+    currentPage: attentionPage,
+    setCurrentPage: setAttentionPage,
+    pageSize: attentionPageSize,
+    totalItems: attentionTotalItems,
+    totalPages: attentionTotalPages,
+    paginatedItems: paginatedImmediateAttention,
+    resetPage: resetAttentionPage,
+  } = usePagination(immediateAttentionRows, 20);
+
+  useEffect(() => {
+    resetStatusPage();
+    resetAttentionPage();
+  }, [selectedDate, resetStatusPage, resetAttentionPage]);
 
   // Fetch report logs
   const fetchReportHistory = async () => {
@@ -1370,7 +1399,7 @@ export default function DailyReports() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 text-gray-700">
-              {metrics?.statusBreakdown.map((row) => (
+              {paginatedStatusBreakdown.map((row) => (
                 <tr key={row.status} className="hover:bg-blue-50/40 transition-colors">
                   <td className="py-3 px-4 font-bold text-gray-900 flex items-center gap-2">
                     <span
@@ -1406,6 +1435,15 @@ export default function DailyReports() {
             </tbody>
           </table>
         </div>
+        <AdminPagination
+          currentPage={statusPage}
+          totalPages={statusTotalPages}
+          totalItems={statusTotalItems}
+          pageSize={statusPageSize}
+          onPageChange={setStatusPage}
+          itemLabel="statuses"
+          className="mt-4 rounded-xl border border-gray-200"
+        />
       </div>
 
       {/* Immediate Attention Required Section */}
@@ -1421,19 +1459,20 @@ export default function DailyReports() {
         </div>
 
         {metrics?.immediateAttention && metrics.immediateAttention.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm border-collapse">
-              <thead>
-                <tr className="bg-gray-50 text-gray-600 text-xs font-bold uppercase tracking-wider border-b border-gray-200">
-                  <th className="py-3 px-4">Customer</th>
-                  <th className="py-3 px-4">Contact</th>
-                  <th className="py-3 px-4">Service</th>
-                  <th className="py-3 px-4">Issue Type</th>
-                  <th className="py-3 px-4">Details & Unpaid Udhar</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 text-gray-700">
-                {metrics.immediateAttention.map((item, idx) => (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm border-collapse">
+                <thead>
+                  <tr className="bg-gray-50 text-gray-600 text-xs font-bold uppercase tracking-wider border-b border-gray-200">
+                    <th className="py-3 px-4">Customer</th>
+                    <th className="py-3 px-4">Contact</th>
+                    <th className="py-3 px-4">Service</th>
+                    <th className="py-3 px-4">Issue Type</th>
+                    <th className="py-3 px-4">Details & Unpaid Udhar</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 text-gray-700">
+                  {paginatedImmediateAttention.map((item, idx) => (
                   <tr key={idx} className="hover:bg-amber-50/40 transition-colors">
                     <td className="py-3 px-4 font-semibold text-gray-900">
                       <div>{item.customerName}</div>
@@ -1474,6 +1513,16 @@ export default function DailyReports() {
               </tbody>
             </table>
           </div>
+          <AdminPagination
+            currentPage={attentionPage}
+            totalPages={attentionTotalPages}
+            totalItems={attentionTotalItems}
+            pageSize={attentionPageSize}
+            onPageChange={setAttentionPage}
+            itemLabel="priority items"
+            className="mt-4 rounded-xl border border-gray-200"
+          />
+          </>
         ) : (
           <div className="p-8 text-center text-gray-400">
             <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto mb-2" />
