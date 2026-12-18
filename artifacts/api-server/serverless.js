@@ -68408,6 +68408,7 @@ init_events();
 init_government_services_resolver();
 init_daily_report_scheduler();
 init_customer_data_service();
+init_document_checklist_seed();
 var router2 = (0, import_express4.Router)();
 router2.use(health_default);
 router2.get("/cron/daily-report", async (req2, res) => {
@@ -68894,6 +68895,77 @@ router2.get("/business-info", async (_req, res) => {
       address: "Opp. Congress Office, Near Omer Masjid, Haralayya Chowk, Basavakalyan \u2013 585327",
       mapsUrl: "https://maps.app.goo.gl/boUHFrmjBcsLkwms9"
     });
+  }
+});
+router2.get("/document-checklists", async (_req, res) => {
+  try {
+    const allChecklists = await getAllChecklistsWithItems();
+    const services = allChecklists.filter((svc) => Boolean(svc.isActive)).map((svc) => ({
+      id: svc.id,
+      serviceKey: svc.serviceKey,
+      serviceName: svc.serviceName,
+      category: svc.category,
+      displayOrder: svc.displayOrder,
+      updatedAt: svc.updatedAt,
+      items: (svc.items || []).filter((item) => Boolean(item.isActive)).map((item) => ({
+        id: item.id,
+        documentName: item.documentName,
+        documentIcon: item.documentIcon,
+        documentDescription: item.documentDescription,
+        requirementType: item.requirementType,
+        conditionalTag: item.conditionalTag,
+        displayOrder: item.displayOrder
+      }))
+    }));
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ services });
+  } catch (error40) {
+    console.error("[public] Error fetching document checklists:", error40);
+    res.status(500).json({ error: "Failed to load document checklists" });
+  }
+});
+router2.get("/document-checklists/:id", async (req2, res) => {
+  try {
+    await ensureDocumentChecklistsSeeded();
+    const id = Number(req2.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      res.status(400).json({ error: "Invalid service checklist ID" });
+      return;
+    }
+    const [svc] = await db.select().from(checklistServicesTable).where(and(eq(checklistServicesTable.id, id), eq(checklistServicesTable.isActive, true)));
+    if (!svc) {
+      res.status(404).json({ error: "Document checklist not found for the selected service" });
+      return;
+    }
+    const items = await db.select({
+      id: serviceDocumentChecklistsTable.id,
+      documentName: serviceDocumentChecklistsTable.documentName,
+      documentIcon: serviceDocumentChecklistsTable.documentIcon,
+      documentDescription: serviceDocumentChecklistsTable.documentDescription,
+      requirementType: serviceDocumentChecklistsTable.requirementType,
+      conditionalTag: serviceDocumentChecklistsTable.conditionalTag,
+      displayOrder: serviceDocumentChecklistsTable.displayOrder
+    }).from(serviceDocumentChecklistsTable).where(
+      and(
+        eq(serviceDocumentChecklistsTable.checklistServiceId, id),
+        eq(serviceDocumentChecklistsTable.isActive, true)
+      )
+    ).orderBy(asc(serviceDocumentChecklistsTable.displayOrder), asc(serviceDocumentChecklistsTable.id));
+    res.setHeader("Cache-Control", "no-store");
+    res.json({
+      service: {
+        id: svc.id,
+        serviceKey: svc.serviceKey,
+        serviceName: svc.serviceName,
+        category: svc.category,
+        displayOrder: svc.displayOrder,
+        updatedAt: svc.updatedAt,
+        items
+      }
+    });
+  } catch (error40) {
+    console.error("[public] Error fetching service document checklist:", error40);
+    res.status(500).json({ error: "Failed to load service document checklist" });
   }
 });
 var routes_default = router2;

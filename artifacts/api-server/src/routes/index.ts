@@ -7,15 +7,21 @@ import {
   servicesTable, 
   applicationTasksTable, 
   notificationsTable,
-  customerDataTable
+  customerDataTable,
+  checklistServicesTable,
+  serviceDocumentChecklistsTable,
 } from "@workspace/db";
-import { eq, and, desc, or, ilike, inArray, isNull, sql } from "drizzle-orm";
+import { eq, and, asc, desc, or, ilike, inArray, isNull, sql } from "drizzle-orm";
 import { getFrontendDisplayedMobileNumber, CONSTANT_ADMIN_EMAIL } from "../lib/admin-auth-service";
 import { getCache, setCache, invalidateCache } from "../lib/cache";
 import { broadcastEvent } from "../lib/events";
 import { resolveGovernmentServiceUrl } from "../lib/government-services-resolver";
 import { checkAndRunScheduledReport } from "../lib/daily-report-scheduler";
 import { findExistingCustomer, saveOrUpdateCustomerData } from "../lib/customer-data-service";
+import {
+  ensureDocumentChecklistsSeeded,
+  getAllChecklistsWithItems,
+} from "../lib/document-checklist-seed";
 
 const router: IRouter = Router();
 
@@ -681,6 +687,96 @@ router.get("/business-info", async (_req, res) => {
       address: "Opp. Congress Office, Near Omer Masjid, Haralayya Chowk, Basavakalyan – 585327",
       mapsUrl: "https://maps.app.goo.gl/boUHFrmjBcsLkwms9",
     });
+  }
+});
+
+// Public Document Checklists (Synced directly with Admin Document Checklists DB)
+router.get("/document-checklists", async (_req, res) => {
+  try {
+    const allChecklists = await getAllChecklistsWithItems();
+    const services = allChecklists
+      .filter((svc: any) => Boolean(svc.isActive))
+      .map((svc: any) => ({
+        id: svc.id,
+        serviceKey: svc.serviceKey,
+        serviceName: svc.serviceName,
+        category: svc.category,
+        displayOrder: svc.displayOrder,
+        updatedAt: svc.updatedAt,
+        items: (svc.items || [])
+          .filter((item: any) => Boolean(item.isActive))
+          .map((item: any) => ({
+            id: item.id,
+            documentName: item.documentName,
+            documentIcon: item.documentIcon,
+            documentDescription: item.documentDescription,
+            requirementType: item.requirementType,
+            conditionalTag: item.conditionalTag,
+            displayOrder: item.displayOrder,
+          })),
+      }));
+
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ services });
+  } catch (error) {
+    console.error("[public] Error fetching document checklists:", error);
+    res.status(500).json({ error: "Failed to load document checklists" });
+  }
+});
+
+router.get("/document-checklists/:id", async (req, res) => {
+  try {
+    await ensureDocumentChecklistsSeeded();
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      res.status(400).json({ error: "Invalid service checklist ID" });
+      return;
+    }
+
+    const [svc] = await db
+      .select()
+      .from(checklistServicesTable)
+      .where(and(eq(checklistServicesTable.id, id), eq(checklistServicesTable.isActive, true)));
+
+    if (!svc) {
+      res.status(404).json({ error: "Document checklist not found for the selected service" });
+      return;
+    }
+
+    const items = await db
+      .select({
+        id: serviceDocumentChecklistsTable.id,
+        documentName: serviceDocumentChecklistsTable.documentName,
+        documentIcon: serviceDocumentChecklistsTable.documentIcon,
+        documentDescription: serviceDocumentChecklistsTable.documentDescription,
+        requirementType: serviceDocumentChecklistsTable.requirementType,
+        conditionalTag: serviceDocumentChecklistsTable.conditionalTag,
+        displayOrder: serviceDocumentChecklistsTable.displayOrder,
+      })
+      .from(serviceDocumentChecklistsTable)
+      .where(
+        and(
+          eq(serviceDocumentChecklistsTable.checklistServiceId, id),
+          eq(serviceDocumentChecklistsTable.isActive, true)
+        )
+      )
+      .orderBy(asc(serviceDocumentChecklistsTable.displayOrder), asc(serviceDocumentChecklistsTable.id));
+
+    res.setHeader("Cache-Control", "no-store");
+    res.json({
+      service: {
+        id: svc.id,
+        serviceKey: svc.serviceKey,
+        serviceName: svc.serviceName,
+        category: svc.category,
+        displayOrder: svc.displayOrder,
+        updatedAt: svc.updatedAt,
+        items,
+      },
+    });
+  } catch (error) {
+    console.error("[public] Error fetching service document checklist:", error);
+    res.status(500).json({ error: "Failed to load service document checklist" });
   }
 });
 

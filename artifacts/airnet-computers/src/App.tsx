@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect, type ReactNode } from "react";
 import { useModal } from "./context/ModalContext";
+import { ServiceChecklistFinder } from "./components/ServiceChecklistFinder";
 import { getTodayDMY } from "./lib/dateUtils";
 import logoImage from "@assets/LOGO_1787581255968.png";
 import storefrontImage from "@assets/WhatsApp_Image_2026-08-27_at_10.54.13_AM_1787836315161.jpeg";
@@ -971,6 +972,7 @@ function App() {
                 <p className={`mt-3 text-sm leading-6 ${index === 1 ? "text-[#bfcfda]" : "text-[#667276]"}`}>{copy}</p>
               </div>)}
             </div>
+            <ServiceChecklistFinder helplinePhone={helplinePhone} onNotice={flash} />
             <div className="mt-8 sm:mt-10 grid gap-6 sm:gap-8 rounded-2xl bg-[#f0dfc6] p-6 sm:p-7 md:grid-cols-[1fr_auto] md:items-center md:p-10">
               <div><p className="eyebrow text-[#ad5a41]">A useful promise</p><blockquote className="mt-4 max-w-[730px] font-display text-xl sm:text-2xl font-bold leading-tight tracking-[-.05em] text-[#032e60] md:text-3xl">“You never have to pretend you understood the form. Ask us, and we’ll go through it with you.”</blockquote><p className="mt-4 sm:mt-5 text-xs font-bold text-[#6e6e62]">— Md Amjad Ali, Airnet Computers</p></div>
               <div className="relative h-20 w-20 sm:h-24 sm:w-24 rotate-3 rounded-full border-2 border-[#d96f4a] p-2 shrink-0"><div className="grid h-full w-full place-items-center rounded-full border border-[#d96f4a] text-center text-[9px] font-bold uppercase leading-3 tracking-[.1em] text-[#ad5a41]">local<br />help<br />first</div></div>

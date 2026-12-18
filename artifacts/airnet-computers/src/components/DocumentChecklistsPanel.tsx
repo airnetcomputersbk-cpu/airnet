@@ -128,6 +128,14 @@ export default function DocumentChecklistsPanel({
       const data = await res.json();
       const list: ChecklistServiceRecord[] = data.services || [];
       setServices(list);
+      if (silent && typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("airnet_checklists_updated"));
+        try {
+          localStorage.setItem("airnet_checklists_updated", String(Date.now()));
+        } catch {
+          // Ignore storage errors
+        }
+      }
       setSelectedServiceId((curr) => {
         if (curr && list.some((s) => s.id === curr)) return curr;
         if (preselectServiceName) {
