@@ -349,13 +349,74 @@ function App() {
     }
   });
 
+  const normalizeSearchText = (value?: string | null): string => {
+    if (!value) return "";
+    return String(value)
+      .toLowerCase()
+      .replace(/[/\-()&.,:+]+/g, " ")
+      .replace(/\baadhar\b/g, "aadhaar")
+      .replace(/\budhyam\b/g, "udyam")
+      .replace(/\blicence\b/g, "license")
+      .replace(/\brecidence\b/g, "residence")
+      .replace(/\s+/g, " ")
+      .trim();
+  };
+
   const filteredServices = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return services.filter((service) => {
-      const matchesCategory = activeCategory === "All" || service.category === activeCategory;
-      const searchable = `${service.title} ${service.copy} ${service.category} ${service.documents}`.toLowerCase();
-      return matchesCategory && (!query || searchable.includes(query));
-    });
+    const rawQuery = search.trim().toLowerCase();
+    const normQuery = normalizeSearchText(search);
+    const tokens = normQuery ? normQuery.split(" ").filter(Boolean) : [];
+    const compactQuery = normQuery.replace(/\s+/g, "");
+
+    const matches: Array<{ service: Service; score: number }> = [];
+
+    for (const service of services) {
+      const matchesCategory =
+        activeCategory === "All" ||
+        String(service.category || "").trim() === activeCategory;
+      if (!matchesCategory) continue;
+
+      if (tokens.length === 0) {
+        matches.push({ service, score: 0 });
+        continue;
+      }
+
+      const normTitle = normalizeSearchText(service.title);
+      const normCategory = normalizeSearchText(service.category);
+      const normCopy = normalizeSearchText(service.copy);
+      const normDocs = normalizeSearchText(service.documents);
+      const normAll = [normTitle, normCategory, normCopy, normDocs].filter(Boolean).join(" ");
+      const compactAll = normAll.replace(/\s+/g, "");
+
+      const allTokensMatch = tokens.every((t) => normAll.includes(t));
+      const compactMatch = Boolean(compactQuery) && compactAll.includes(compactQuery);
+      if (!allTokensMatch && !compactMatch) continue;
+
+      // Rank title/category matches before description/document-only matches
+      const compactTitle = normTitle.replace(/\s+/g, "");
+      let score = 1;
+      if (normTitle === normQuery || compactTitle === compactQuery) {
+        score = 100;
+      } else if (normTitle.startsWith(normQuery) || compactTitle.startsWith(compactQuery)) {
+        score = 80;
+      } else if (tokens.every((t) => normTitle.includes(t)) || compactTitle.includes(compactQuery)) {
+        score = 60;
+      } else if (tokens.some((t) => normTitle.includes(t))) {
+        score = 40;
+      } else if (tokens.every((t) => `${normCategory} ${normCopy}`.includes(t))) {
+        score = 20;
+      } else if (rawQuery && `${service.title || ""} ${service.copy || ""}`.toLowerCase().includes(rawQuery)) {
+        score = 15;
+      }
+
+      matches.push({ service, score });
+    }
+
+    if (tokens.length > 0) {
+      matches.sort((a, b) => b.score - a.score);
+    }
+
+    return matches.map((m) => m.service);
   }, [activeCategory, search, services]);
 
   const filteredNotifications = useMemo(() => {
@@ -577,8 +638,32 @@ function App() {
                 <p className="mt-3 sm:mt-4 max-w-[500px] text-sm leading-6 text-[#5f6e74]">Choose a service to see what to bring and start a request now — there’s no account to create.</p>
               </div>
               <div className="relative w-full md:w-[320px] max-w-full">
-                <Search size={17} className="absolute left-3 top-3.5 text-[#66808e]" />
-                <input data-testid="input-service-search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search PAN, voter ID, certificate..." className="h-11 w-full rounded-xl border border-[#d4c9b8] bg-[#fcfaf5] pl-10 pr-4 text-sm outline-none transition-colors placeholder:text-[#839096] focus:border-[#177d70] focus:ring-2 focus:ring-[#bdddd3]" />
+                <Search size={17} className="pointer-events-none absolute left-3 top-3.5 text-[#66808e]" />
+                <input
+                  type="search"
+                  data-testid="input-service-search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape" && search) {
+                      setSearch("");
+                    }
+                  }}
+                  placeholder="Search PAN, voter ID, certificate..."
+                  aria-label="Search services"
+                  className="h-11 w-full rounded-xl border border-[#d4c9b8] bg-[#fcfaf5] pl-10 pr-9 text-sm outline-none transition-colors placeholder:text-[#839096] focus:border-[#177d70] focus:ring-2 focus:ring-[#bdddd3] [&::-webkit-search-cancel-button]:hidden"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    data-testid="button-clear-service-search-input"
+                    onClick={() => setSearch("")}
+                    aria-label="Clear service search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 grid h-6 w-6 place-items-center rounded-full text-[#66808e] hover:bg-[#ece4d6] hover:text-[#032e60] transition-colors cursor-pointer"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
               </div>
             </div>
             <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
@@ -593,7 +678,12 @@ function App() {
               <div className="mb-3 grid h-12 w-12 place-items-center rounded-full bg-[#e2eee8] text-[#177d70]"><Search size={20} /></div>
               <h3 className="font-display text-xl font-bold text-[#032e60]">No service found</h3>
               <p className="mt-2 text-sm text-[#6b797b]">Try “PAN”, “certificate” or “print”, or ask us directly.</p>
-              <button data-testid="button-clear-service-search" onClick={() => { setSearch(""); setActiveCategory("All"); }} className="mt-4 text-xs font-bold text-[#177d70] underline underline-offset-4">Clear filters</button>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-4">
+                {activeCategory !== "All" && search.trim() && (
+                  <button data-testid="button-search-all-categories" onClick={() => setActiveCategory("All")} className="text-xs font-bold text-[#032e60] underline underline-offset-4 cursor-pointer">Search in All categories</button>
+                )}
+                <button data-testid="button-clear-service-search" onClick={() => { setSearch(""); setActiveCategory("All"); }} className="text-xs font-bold text-[#177d70] underline underline-offset-4 cursor-pointer">Clear filters</button>
+              </div>
             </div>}
             <div className="mt-7 flex flex-col items-start justify-between gap-4 border-t border-[#ddd4c5] pt-5 sm:flex-row sm:items-center">
               <span className="flex items-center gap-2 text-xs text-[#6b797b]"><MapPin size={14} className="text-[#d96f4a]" /> Visit Airnet Computers for help in person</span>
@@ -622,7 +712,7 @@ function App() {
 
               {/* Notification Search */}
               <div className="relative w-full md:w-[340px] max-w-full">
-                <Search size={17} className="absolute left-3.5 top-3.5 text-[#66808e]" />
+                <Search size={17} className="pointer-events-none absolute left-3.5 top-3.5 text-[#66808e]" />
                 <input
                   type="text"
                   value={notificationSearch}
